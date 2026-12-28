@@ -1,0 +1,43 @@
+.imp-indicator {
+  color: #eefffb;
+  border: 1px solid #a4ebdb4a;
+  background: #88e8d31a;
+  border-radius: 8px;
+  font: inherit;
+  display: flex;
+  font-size: 12px;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 7px;
+  min-height: 34px;
+  min-width: 34px;
+  max-width: 100%;
+  margin: 4px auto;
+}
+.imp-indicator:hover {
+  background: #88e8d337;
+}
+.shell-collapsed .imp-indicator span {
+  display: none;
+}
+.imp-progress p,
+.imp-pause p {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.imp-pause p + p {
+  margin: 7px 0 14px;
+}
+.imp-pause svg {
+  color: var(--amber);
+}
+.imp-pause button svg {
+  color: inherit;
+}
+.imp-progress .scan-progress {
+  width: 100%;
+  height: 13px;
+  accent-color: var(--teal);
+}

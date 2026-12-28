@@ -1,0 +1,59 @@
+.vault-card .card-top {
+  gap: 12px;
+}
+.vault-card .check,
+.vault-dialog .check {
+  line-height: 1.45;
+}
+.vault-card .vault-location,
+.vault-card p,
+.vault-card small,
+.vault-file {
+  overflow-wrap: anywhere;
+}
+.vault-dialog fieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.vault-dialog .field {
+  width: auto;
+}
+.vault-dialog p {
+  font-size: 13px;
+}
+.vault-dialog .actions {
+  justify-content: flex-end;
+}
+.vault-file {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-weight: 600;
+}
+.vault-diagnostics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 16px;
+  border-radius: 10px;
+  margin: 0;
+}
+.vault-diagnostics dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.vault-diagnostics dd {
+  margin: 3px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.vault-card .btn {
+  white-space: normal;
+  padding-block: 6px;
+}

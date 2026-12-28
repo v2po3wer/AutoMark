@@ -1,0 +1,60 @@
+.address-bar {
+  margin-bottom: 18px;
+}
+.address-pattern {
+  font-family: var(--mono);
+}
+.address-at {
+  margin-top: 21px;
+  color: var(--muted);
+}
+.address-guide {
+  padding: 14px;
+  background: var(--soft);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.address-guide code {
+  color: var(--dark);
+  font-family: var(--mono);
+}
+.address-source {
+  display: grid;
+  grid-template-columns: minmax(88px, 1fr) repeat(2, minmax(140px, 2fr)) minmax(110px, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+.address-source b {
+  padding-bottom: 7px;
+  overflow-wrap: anywhere;
+}
+.address-list {
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  max-height: 43vh;
+}
+.address-list .table :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 9px 10px;
+}
+.address-list th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.address-list td:first-child {
+  width: 25%;
+}
+.address-list .address-value {
+  width: 95px;
+}
+.address-list .link {
+  margin-top: 3px;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .address-source {
+    grid-template-columns: 1fr 1fr;
+  }
+}

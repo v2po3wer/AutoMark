@@ -1,0 +1,175 @@
+.house-editor section + section {
+  border-top: 1px solid var(--border);
+  padding-top: 17px;
+}
+.house-editor .numeric {
+  width: 106px;
+}
+.house-paper-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) 106px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.house-paper-grid:nth-child(2) {
+  font-size: 12px;
+  color: var(--muted);
+}
+.house-awards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.house-awards .numeric {
+  width: 86px;
+}
+.house-dot {
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.house-table td:first-child {
+  width: 66px;
+}
+.house-table td:nth-child(2) {
+  width: 38%;
+  min-width: 140px;
+}
+.house-table td .link {
+  white-space: normal;
+  word-break: break-word;
+  text-align: left;
+  font-size: 14px;
+}
+.house-table.table td {
+  padding-block: 16px;
+}
+.house-table strong {
+  font-size: 16px;
+}
+.house-place {
+  display: inline-flex;
+  min-width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  font-weight: 650;
+  background: var(--soft);
+}
+.house-place.first {
+  background: var(--tint);
+  color: var(--teal);
+}
+.house-bar {
+  position: relative;
+  margin-top: 7px;
+  border-radius: 4px;
+  height: 6px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.house-bar > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--teal);
+}
+.house-bar > div.negative {
+  background: var(--danger);
+}
+.house-detail > .stack {
+  padding: 16px 21px;
+  font-size: 13px;
+}
+.house-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--soft);
+  gap: 7px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.house-bar > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink);
+}
+.house-matrix th .truncate {
+  display: block;
+  max-width: 120px;
+  margin-left: auto;
+}
+.house-matrix td:first-child {
+  width: 20%;
+}
+.dialog:has(.house-detail) h2 {
+  overflow-wrap: anywhere;
+}
+
+.house-private {
+  padding: 14px 20px;
+}
+.house-private .input {
+  flex: 1 0 188px;
+}
+.house-contributors td,
+.house-recipients td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.house-contributors td small {
+  display: block;
+}
+.house-contributors td:first-child {
+  width: 22%;
+}
+.house-recipients {
+  max-height: min(40vh, 352px);
+  overflow: auto;
+}
+.house-recipients th {
+  position: sticky;
+  top: 0;
+  background: var(--soft);
+  z-index: 1;
+}
+.house-honours .numeric {
+  width: 110px;
+}
+.house-honours b {
+  overflow-wrap: anywhere;
+}
+
+.house-forecast {
+  max-height: 245px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.house-forecast th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--tint);
+}
+.house-forecast td:first-child {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.house-forecast b {
+  color: var(--teal);
+}

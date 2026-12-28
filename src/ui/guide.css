@@ -1,0 +1,94 @@
+.help-layout {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 25px;
+  align-items: start;
+  min-height: min(436px, 65vh);
+}
+.help-nav {
+  display: grid;
+  gap: 4px;
+  padding-right: 15px;
+  border-right: 1px solid var(--border);
+}
+.help-nav button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 550;
+  min-height: 34px;
+  padding: 7px 10px;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.help-nav button:hover {
+  background: var(--soft);
+}
+.help-nav button[aria-pressed='true'] {
+  color: var(--dark);
+  background: #e5f3ee;
+}
+.help-main h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.help-main ol {
+  list-style: none;
+  padding: 0;
+  counter-reset: guide;
+  display: grid;
+  gap: 13px;
+}
+.help-main ol li {
+  position: relative;
+  padding-left: 34px;
+  counter-increment: guide;
+}
+.help-main li::before {
+  content: counter(guide);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  background: #edf5f2;
+  color: var(--dark);
+  font: 600 12px var(--mono);
+  border-radius: 8px;
+}
+.help-main li p {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.help-main li p b {
+  color: inherit;
+  font-weight: 635;
+}
+.help-note {
+  display: flex;
+  gap: 10px;
+  align-items: start;
+  border-radius: 10px;
+  padding: 12px 15px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.help-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.guide-keys > div {
+  padding: 9px 0;
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+}
+.guide-keys kbd {
+  font-family: var(--mono);
+}

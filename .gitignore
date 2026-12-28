@@ -155,3 +155,26 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# AutoMark build output and local projects
+node_modules/
+dist/
+release/
+public/pdfjs/
+public/practice/
+*.amproj
+*.ampreset
+.env*
+*.log
+.tmp/
+.ruff_cache/
+__pycache__/
+*.local
+
+public/runtime/
+
+# Model training inputs and checkpoints are never application assets.
+*.npz
+*.pt
+*.pth
+*.partial

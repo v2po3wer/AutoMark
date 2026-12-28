@@ -1,0 +1,373 @@
+.vfy {
+  container-type: inline-size;
+}
+.vfy .page-title {
+  flex-wrap: wrap;
+}
+.vfy .page-title > div:first-child {
+  flex: 1 1 340px;
+}
+.vfy-banner,
+.vfy-indicator,
+.vfy-badge,
+.vfy-check,
+.vfy-check label,
+.vfy-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vfy-banner {
+  padding: 16px 20px;
+  color: var(--ink);
+  border-radius: var(--radius);
+  background: linear-gradient(105deg, var(--soft), var(--paper));
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.vfy-banner h2 {
+  font-size: 1.12rem;
+}
+.vfy-banner p {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.vfy-badge {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  background: var(--paper);
+  border-radius: 12px;
+  color: var(--teal);
+}
+.vfy-indicator {
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 0.91rem;
+  color: var(--teal);
+  font-weight: 660;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+}
+.vfy-indicator:hover {
+  background: var(--soft);
+}
+.vfy-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(260px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.vfy-equal {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vfy-check {
+  flex-wrap: wrap;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.vfy-check label {
+  cursor: pointer;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.vfy-check label span {
+  min-width: 0;
+}
+.vfy-check b {
+  font-size: 0.97rem;
+}
+.vfy-check input {
+  accent-color: var(--action, var(--teal));
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  flex: none;
+  cursor: pointer;
+}
+.vfy-check small,
+.vfy-table small {
+  display: block;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.vfy-check.done b {
+  color: var(--teal);
+}
+.vfy-check .link {
+  font-size: 0.88rem;
+  gap: 2px;
+  margin-left: auto;
+  min-height: 30px;
+}
+.vfy-check.changed {
+  background: var(--warn);
+}
+.vfy .card-bottom,
+.vfy .card-top {
+  flex-wrap: wrap;
+}
+.vfy .card-top .grow {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.vfy-alert {
+  font-size: 0.94rem;
+  color: var(--amber);
+  align-items: flex-start;
+  gap: 7px;
+}
+.vfy-alert svg {
+  margin-top: 2px;
+  flex: none;
+}
+.vfy ul {
+  font-size: 0.92rem;
+  margin: 7px 0 0;
+  padding-left: 1.2em;
+  color: var(--muted);
+}
+.vfy li + li {
+  margin-top: 6px;
+}
+.vfy-table td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.vfy-table td .link {
+  display: flex;
+  margin-left: auto;
+  white-space: normal;
+}
+.vfy-table td .link + .link {
+  margin-top: 6px;
+}
+.vfy-table .input.compact {
+  width: fit-content;
+  max-width: 165px;
+}
+.vfy-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+.vfy-metrics {
+  display: grid;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+}
+.vfy-metrics div {
+  padding: 13px 17px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  background: var(--paper);
+}
+.vfy-metrics b {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.vfy-metrics small {
+  font-weight: 560;
+}
+.vfy-filters,
+.vfy-draw {
+  display: grid;
+  gap: 14px;
+  align-items: end;
+}
+.vfy-filters {
+  padding: 14px 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.vfy .vfy-filters .search {
+  min-width: 0;
+  width: 100%;
+}
+.vfy-filters .input,
+.vfy-draw .input,
+.vfy-draw .field {
+  min-width: 0;
+  width: 100%;
+}
+.vfy-draw {
+  grid-template-columns: minmax(160px, 1fr) minmax(90px, 0.4fr) auto;
+}
+.vfy-progress progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  accent-color: var(--action, var(--teal));
+  margin: 7px 0 10px;
+}
+.vfy-decision {
+  scroll-margin-top: 20px;
+}
+.vfy-decision .card-bottom small {
+  max-width: 62%;
+}
+.vfy-stats {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+.vfy-stats > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 15px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 7px;
+}
+.vfy-stats dt {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.vfy-stats dd {
+  font-size: 1.12rem;
+  font-weight: 670;
+  margin: 0;
+}
+/* The blind transcription only renders one question region. The surrounding
+   image never occupies layout space or receives keyboard or pointer events. */
+.vfy-input {
+  border-radius: 9px;
+}
+.vfy-input:focus-visible {
+  outline: 2px solid var(--focus, var(--teal));
+  outline-offset: 4px;
+}
+.vfy-scan {
+  display: flex;
+  align-items: flex-start;
+  justify-content: safe center;
+  min-height: 78px;
+  max-height: min(35vh, 310px);
+  padding: 10px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.vfy-scan > div {
+  margin-block: auto;
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  width: 100%;
+  border-radius: 3px;
+}
+.vfy-scan img {
+  position: absolute;
+  max-width: none;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+.vfy-hint {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 14px 0 9px;
+}
+.vfy-choices .btn {
+  min-width: 38px;
+  padding-inline: 10px;
+  font-weight: 640;
+}
+.vfy-blind .btn[aria-pressed='true'],
+.vfy-numbers button[aria-current] {
+  background: var(--action, var(--teal));
+  border-color: var(--action, var(--teal));
+  color: var(--on-action, var(--paper));
+}
+.vfy-choices input {
+  width: 170px;
+  max-width: 100%;
+}
+.vfy-input .error {
+  margin-top: 8px;
+}
+.vfy-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+  gap: 12px;
+}
+.vfy-footer small {
+  max-width: 58%;
+}
+.vfy-numbers {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  max-height: 115px;
+  overflow: auto;
+  padding: 2px;
+}
+.vfy-numbers button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 7px;
+  min-width: 38px;
+  display: grid;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.vfy-numbers button[data-done='true']:not([aria-current]) {
+  background: var(--soft);
+  color: var(--teal);
+}
+.vfy-numbers span {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.vfy-numbers button:not(:disabled):hover {
+  border-color: var(--teal);
+}
+:root[data-density='compact'] .vfy-check {
+  padding-block: 10px;
+}
+:root[data-contrast='high'] .vfy-check input {
+  outline: 1px solid var(--ink);
+}
+@container (max-width:825px) {
+  .vfy-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vfy-metrics div {
+    padding: 11px 12px;
+  }
+  .vfy-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vfy-filters .search {
+    grid-column: 1/-1;
+  }
+  .vfy-table :is(td, th) {
+    padding-inline: 10px;
+  }
+}
+@container (max-width:620px) {
+  .vfy-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vfy-draw {
+    grid-template-columns: 1fr 100px;
+  }
+  .vfy-draw .btn {
+    grid-column: 1/-1;
+  }
+  .vfy-table select.input {
+    max-width: 137px;
+  }
+}

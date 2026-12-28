@@ -1,0 +1,7 @@
+{
+  "decoder_model_merged_quantized.onnx": "51076aa396ab5939c4668db9de901ad51765094b4c05c4c8c1f8ae2012ba1e08",
+  "encoder_model_quantized.onnx": "2f29edbd925f8a49c9c7d1349895f960cf09d2efdc76fe23f957048d476e0d03",
+  "large-names.onnx": "3f3596a29e051e357a376def48ee43c98a6733b9bd239358fee5d4e8b51238a8",
+  "names.onnx": "74c7bf61ff685579a843aa403b05f06f12ccde1845a8386d73898b448fa5a337",
+  "vocabulary.json": "6c70119b6f08726e3cf359714d02c39ecd4f2e8a7a62cb669f6aae0679f7d447"
+}

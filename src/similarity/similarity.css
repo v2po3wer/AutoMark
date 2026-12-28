@@ -1,0 +1,99 @@
+.sim-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto;
+  align-items: end;
+  gap: 18px;
+}
+.sim-settings .btn {
+  min-width: 133px;
+}
+.sim-foot {
+  font-size: 12.5px;
+  color: var(--muted);
+  display: grid;
+  gap: 6px;
+  line-height: 1.6;
+  padding-inline: 3px;
+  max-width: 960px;
+}
+.sim-reference {
+  background: #f6f8f9;
+  border-radius: 9px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 3px;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.sim-reference img {
+  width: 100%;
+  margin-top: 9px;
+  border: 1px solid var(--border);
+}
+.sim-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.sim-metrics div {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sim-metrics b {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+.sim-metrics div + div {
+  border-left: 1px solid var(--border);
+}
+.sim-list td:first-child {
+  min-width: 114px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sim-ref {
+  font-weight: 570;
+  min-width: 0;
+}
+.sim-ref small {
+  color: var(--teal);
+  font-family: var(--mono);
+}
+.sim-description {
+  padding: 10px 20px;
+  font-size: 12.5px;
+  color: var(--amber);
+  background: var(--warn);
+}
+.sim-empty {
+  padding: 32px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+}
+.sim-empty > svg {
+  color: var(--teal);
+  margin-bottom: 4px;
+}
+.sim-empty > .btn {
+  margin-top: 7px;
+}
+.sim-detail td.mono {
+  color: var(--dark);
+  font-size: 13px;
+  font-weight: 650;
+}
+@media (max-width: 1040px) {
+  .sim-settings {
+    gap: 11px;
+  }
+  .sim-list :is(td, th) {
+    padding-inline: 10px;
+  }
+}

@@ -1,0 +1,44 @@
+.inspector-toolbar b {
+  text-align: center;
+  font-size: 13px;
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+}
+.inspector-toolbar button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--dark);
+  border-color: var(--teal);
+}
+.inspector-frame {
+  overflow: auto;
+  height: clamp(170px, calc(92vh - 190px), 1500px);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 9px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  overscroll-behavior: contain;
+}
+.inspector-frame:active {
+  cursor: grabbing;
+}
+.inspector-frame .full-sheet {
+  display: block;
+  max-width: none;
+}
+.inspector-frame .high-contrast {
+  filter: grayscale(1) brightness(0.78) contrast(1.78);
+}
+.inspector-frame.rv-only {
+  height: auto;
+  min-height: 105px;
+  max-height: calc(92vh - 215px);
+}
+.inspector-frame.rv-only .crop {
+  width: 100%;
+  margin-inline: auto;
+}
+.inspector-frame.rv-only img {
+  -webkit-user-drag: none;
+}

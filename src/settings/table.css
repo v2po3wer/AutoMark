@@ -1,0 +1,112 @@
+.am-table-tool {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--ink);
+}
+.am-table-tool > p {
+  color: var(--muted);
+}
+.am-table-tool .am-table-toolbar {
+  padding-top: 2px;
+}
+.am-table-tool .am-table-toolbar > input {
+  width: auto;
+  min-width: 135px;
+  flex: 1;
+}
+.am-table-tool .am-table-toolbar select {
+  max-width: 200px;
+}
+.am-table-tool .am-table-toolbar .btn {
+  padding: 0 11px;
+}
+.am-table-chooser {
+  padding: 11px 15px;
+  background: var(--tint);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.am-table-chooser .am-table-order {
+  margin-top: 9px;
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  max-height: 154px;
+  overflow: auto;
+}
+.am-table-order > div {
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  padding: 3px 3px 3px 9px;
+}
+.am-table-order .check {
+  min-width: 0;
+}
+.am-table-order .check > span {
+  min-width: 0;
+}
+.am-table-preview {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: auto;
+  max-height: clamp(160px, calc(var(--viewport-h) - 460px), 450px);
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+.am-table-preview:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.am-table-preview .table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.am-table-preview.am-table-pinned .table :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  max-width: min(300px, 38vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--paper);
+  box-shadow: inset -1px 0 var(--border);
+}
+.am-table-preview.am-table-pinned .table th:first-child {
+  background: var(--tint);
+  z-index: 2;
+}
+.am-table-preview .table th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 620;
+}
+.am-table-preview .table th[aria-sort] button {
+  color: var(--teal);
+}
+.am-table-preview .table th button:hover {
+  color: var(--ink);
+}
+.am-table-preview .table :is(th, td) {
+  padding: 9px 13px;
+}
+.am-table-preview.wrap .table :is(th, td) {
+  white-space: normal;
+  max-width: 280px;
+  min-width: 108px;
+  overflow-wrap: anywhere;
+}
+.am-table-feedback {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 720px) {
+  .dialog-actions:has(.am-table-feedback) {
+    flex-wrap: wrap;
+  }
+  .dialog-actions .am-table-feedback:not(:empty) {
+    flex-basis: 100%;
+  }
+}

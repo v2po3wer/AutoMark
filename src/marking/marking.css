@@ -1,0 +1,508 @@
+.am-shell .content.content-marking {
+  /* The matrix scrolls independently. Keep actions in view on narrow windows. */
+  min-width: 0;
+}
+#canvas:has(.content-marking) {
+  scroll-padding-block: calc(var(--shell-bar-height) + 8px) 86px;
+}
+.me-page {
+  container: marks / inline-size;
+}
+.me-page .page-title {
+  margin-bottom: 18px;
+}
+.me-page .page-title .actions {
+  flex-shrink: 1;
+}
+.me-page .page-title > div:first-child {
+  min-width: 165px;
+}
+.me-page .me-return {
+  margin: 0 0 12px;
+}
+.me-sheet {
+  --sticky-candidate: 226px;
+}
+.me-tools,
+.me-flow,
+.me-guide,
+.me-actions,
+.me-linked,
+.me-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.me-tools .input.compact:first-child {
+  max-width: min(285px, 100%);
+  font-weight: 600;
+}
+.me-tools .search {
+  flex: 1 1 140px;
+  max-width: none;
+  min-width: 140px;
+}
+.me-tools .input.compact {
+  max-width: min(240px, 100%);
+}
+.me-guide,
+.me-flow,
+.me-context,
+.me-small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.me-guide {
+  justify-content: space-between;
+  padding-top: 0;
+  gap: 6px;
+}
+.me-guide > span:last-child {
+  font-weight: 570;
+  color: var(--ink);
+}
+.me-page kbd {
+  display: inline-block;
+  padding: 0 4px;
+  font: 500 11px var(--mono);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg);
+  line-height: 1.55;
+  color: var(--ink);
+}
+.me-flow {
+  border-top: 1px solid var(--border);
+  padding-block: 9px;
+  column-gap: 18px;
+}
+.me-flow label,
+.me-toggle,
+.me-pages,
+.me-action-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.me-flow .input,
+.me-pages .input {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 4px 9px;
+}
+.me-flow .input.compact {
+  max-width: min(260px, 100%);
+}
+.me-pages {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.me-pages .input {
+  width: 74px;
+}
+.me-pages small {
+  font-size: 12px;
+}
+.me-pages .icon-btn {
+  border: 1px solid var(--border);
+}
+.me-toggle {
+  padding: 2px;
+  background: var(--bg);
+  border-radius: 7px;
+  gap: 2px;
+}
+.me-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 560;
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.me-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+.me-toggle button[aria-pressed='true'] {
+  color: var(--teal);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.me-context {
+  justify-content: flex-start;
+  padding-block: 6px;
+  background: var(--soft);
+  color: var(--dark);
+  min-height: 34px;
+  gap: 4px 12px;
+}
+.me-context b {
+  max-width: 50%;
+}
+.me-grid {
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  max-height: clamp(230px, calc(var(--viewport-h, 100vh) - 425px), 900px);
+  scroll-padding: 58px 8px 12px calc(var(--sticky-candidate) + 8px);
+  border-block: 1px solid var(--border);
+}
+.me-grid table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  text-align: center;
+  white-space: nowrap;
+}
+.me-grid :is(td, th) {
+  padding: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-weight: inherit;
+  position: relative;
+}
+.me-grid tbody tr:last-child :is(td, th) {
+  border-bottom: 0;
+}
+.me-grid tr :last-child:is(th, td) {
+  border-right: 0;
+}
+.me-grid thead th {
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 600;
+}
+.me-grid thead th > div:not(.me-summary) {
+  min-width: 78px;
+  line-height: 1.45;
+  padding: 6px;
+}
+.me-grid thead th > div.me-number {
+  min-width: 101px;
+}
+.me-grid thead small {
+  display: block;
+  font-size: 11px;
+  font-weight: 480;
+}
+.me-grid .me-fixed {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  padding: 0;
+  width: var(--sticky-candidate);
+  min-width: var(--sticky-candidate);
+  max-width: var(--sticky-candidate);
+  background: var(--paper);
+}
+.me-grid thead .me-fixed {
+  background: var(--bg);
+  z-index: 3;
+}
+.me-grid .me-summary {
+  width: var(--sticky-candidate);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px 6px 13px;
+  box-sizing: border-box;
+}
+.me-grid .me-person {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.me-grid .me-person b,
+.me-grid .me-person small {
+  display: block;
+  line-height: 1.4;
+  font-size: 12.5px;
+}
+.me-grid .me-person small {
+  font-size: 11.5px;
+  font-weight: 490;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.me-grid .me-person:hover {
+  color: var(--teal);
+}
+.me-grid td > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  padding: 3px 6px;
+  color: var(--ink);
+  font: 560 13px var(--mono);
+  text-align: center;
+}
+.me-grid td > span {
+  color: var(--muted);
+  font: 500 12px var(--mono);
+}
+.me-grid td > input::placeholder {
+  font-size: 17px;
+  color: var(--faint);
+}
+.me-grid td > input:hover {
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+.me-grid td > input:focus {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+  background: var(--paper);
+}
+.me-grid .me-current,
+.me-grid .me-active > .me-fixed,
+.me-grid tr:hover > .me-fixed {
+  background: var(--soft);
+}
+.me-grid .me-current,
+.me-grid .me-current small {
+  color: var(--dark);
+}
+.me-grid tr.me-active td {
+  background: color-mix(in srgb, var(--soft) 55%, var(--paper));
+}
+.me-grid td.me-voided {
+  background: var(--bg);
+}
+.me-grid td.me-several,
+.me-grid tr.me-active td.me-several {
+  background: var(--warn);
+}
+.me-grid td.me-several > input {
+  color: var(--amber);
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.me-grid td.me-invalid,
+.me-grid tr.me-active td.me-invalid {
+  background: color-mix(in srgb, var(--danger) 9%, var(--paper));
+}
+.me-grid td.me-invalid > input {
+  color: var(--danger);
+  text-decoration: underline wavy;
+  text-underline-offset: 4px;
+  box-shadow: inset 0 -2px 0 0 var(--danger);
+}
+.me-grid .me-decision {
+  padding-inline: 9px;
+  min-width: 110px;
+}
+.me-grid .me-decision .link {
+  font-size: 12px;
+}
+.me-actions {
+  justify-content: space-between;
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  border-radius: 0 0 var(--radius) var(--radius);
+  z-index: 3;
+}
+.me-action-status {
+  font-size: 13px;
+}
+.me-actions .actions {
+  margin-left: auto;
+}
+.me-small {
+  margin-top: 10px;
+}
+.me-nothing {
+  padding: 24px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.me-linked,
+.me-example {
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.me-linked > div {
+  flex: 1;
+  min-width: 140px;
+  overflow-wrap: anywhere;
+}
+.me-linked small {
+  display: block;
+}
+.me-detail-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.me-detail-fields input[readonly] {
+  background: var(--bg);
+  color: var(--muted);
+}
+.me-example {
+  font: 500 12px var(--mono);
+  color: var(--teal);
+}
+.me-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  min-height: 49px;
+  overflow-wrap: anywhere;
+  border: 1px dashed var(--teal);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 570;
+  padding: 10px;
+}
+.me-drop input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.me-drop:focus-within {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.me-changes {
+  max-height: 37vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  scroll-padding-top: 42px;
+}
+.me-changes table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.me-changes :is(th, td) {
+  vertical-align: top;
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.me-changes thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  font-size: 12px;
+  z-index: 1;
+}
+.me-changes :is(th, td):first-child {
+  width: 23%;
+}
+.me-changes :is(th, td):nth-child(2) {
+  width: 21%;
+}
+.me-changes small {
+  display: block;
+  color: var(--muted);
+  font-weight: 440;
+}
+.me-changes .link {
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
+}
+.me-changes tbody tr:last-of-type :is(th, td) {
+  border-bottom: 0;
+}
+.me-changes .me-warning {
+  align-items: flex-start;
+  background: var(--warn);
+  color: var(--amber);
+  border-radius: 6px;
+  padding: 8px;
+  margin: 2px 0 6px;
+}
+.me-warning input {
+  margin-top: 2px;
+}
+.me-responses {
+  font: 490 12px/1.7 var(--mono);
+}
+:root[data-density='compact'] .me-grid .me-summary {
+  padding-block: 3px;
+}
+:root[data-density='compact'] .me-grid .me-person :is(b, small) {
+  line-height: 1.28;
+}
+@container marks (max-width:880px) {
+  .me-page .page-title {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .me-page .page-title .actions {
+    justify-content: flex-start;
+  }
+  .me-sheet {
+    --sticky-candidate: 193px;
+  }
+  .me-tools .input.compact:first-child {
+    max-width: 100%;
+    flex: 1 1 180px;
+  }
+  .me-grid .me-summary {
+    gap: 6px;
+    padding-left: 9px;
+  }
+  .me-flow,
+  .me-tools,
+  .me-guide,
+  .me-actions,
+  .me-context {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+}
+@container marks (max-width:650px) {
+  .me-actions {
+    position: static;
+  }
+}
+@container marks (max-width:520px) {
+  .me-sheet {
+    --sticky-candidate: 153px;
+  }
+  .me-grid .me-summary .icon-btn {
+    width: 23px;
+  }
+  .me-grid .me-summary {
+    gap: 5px;
+  }
+  .me-action-status {
+    width: 100%;
+  }
+  .me-actions .actions {
+    margin-left: 0;
+  }
+  .me-detail-fields {
+    grid-template-columns: 1fr;
+  }
+}

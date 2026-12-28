@@ -1,0 +1,262 @@
+.learn {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.learn p {
+  line-height: 1.58;
+  margin: 6px 0 12px;
+  color: var(--muted);
+}
+.learn h2 {
+  font-size: 19px;
+  margin: 0 0 10px;
+}
+.lrbox {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 20px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lrbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.learn label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.learn select,
+.learn input:not([type='checkbox']),
+.learn textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.learn label > textarea,
+.lrbox > label > input:not([type='checkbox']) {
+  width: 100%;
+}
+.learn select {
+  max-width: min(100%, 330px);
+  text-overflow: ellipsis;
+}
+.learn input[type='number'] {
+  width: 88px;
+}
+.learn input[type='checkbox'] {
+  accent-color: var(--teal);
+}
+.learn details {
+  background: var(--paper);
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.learn summary {
+  font-weight: 650;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+.lrsplit {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.55fr) minmax(315px, 1fr);
+  gap: 16px;
+}
+.lrgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+}
+.lrviewer {
+  max-height: 72vh;
+  overflow: auto;
+  background: #364451;
+  padding: 8px;
+  margin-top: 6px;
+  border-radius: 8px;
+}
+.lrviewer img {
+  display: block;
+  margin: 0 auto 8px;
+}
+.lrtable {
+  max-height: 65vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.lrtable table {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  table-layout: auto;
+}
+.lrtable th,
+.lrtable td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--border);
+  min-width: 55px;
+  max-width: 350px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.lrtable th {
+  background: var(--soft);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-transform: none;
+  font-weight: 650;
+}
+.lrtable tbody tr:hover {
+  background: var(--soft);
+}
+.lrheat {
+  display: inline-block;
+  min-width: 65px;
+  text-align: center;
+  border-radius: 4px;
+  padding: 5px;
+}
+.lrwarn {
+  font-weight: 600;
+  color: var(--teal);
+}
+.learn svg circle[tabindex] {
+  cursor: pointer;
+}
+@container (max-width:730px) {
+  .lrsplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lrbox {
+    padding: 12px;
+  }
+  .lrviewer {
+    max-height: 55vh;
+  }
+}
+
+.insmetric {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--teal) 7%, var(--paper));
+  overflow-wrap: anywhere;
+}
+.insmetric b {
+  color: var(--teal);
+  font-size: 22px;
+  font-weight: 700;
+}
+.insmetric small,
+.insdoc > small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 650;
+  color: var(--muted);
+}
+.insplot {
+  width: 100%;
+  max-width: 800px;
+  display: block;
+  margin: auto;
+}
+.insplot text {
+  font-size: 11px;
+  fill: currentColor;
+  font-variant-numeric: tabular-nums;
+}
+.insbar {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 3fr 68px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px;
+}
+.insbar meter {
+  width: 100%;
+  height: 21px;
+}
+.insbar meter::-webkit-meter-optimum-value {
+  background: var(--teal);
+}
+.insdoc {
+  width: min(100%, 940px);
+  margin: auto;
+  border-top: 5px solid var(--teal);
+  padding: clamp(18px, 4cqw, 46px);
+  gap: 8px;
+}
+.insdoc h2 {
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.insdoc h3 {
+  font-size: 17px;
+  margin: 12px 0 2px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  color: var(--teal);
+}
+.insdoc p {
+  margin: 4px 0 6px;
+}
+.insdoc .lrtable {
+  max-height: none;
+}
+.inspad {
+  padding: 12px;
+  gap: 7px;
+}
+.inspad .lrbar {
+  gap: 5px;
+}
+.inspad canvas {
+  display: block;
+  margin: 0 auto;
+  background: white;
+}
+.inssample {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  justify-self: center;
+}
+.learn > .lrbar:first-child {
+  gap: 6px;
+}
+.learn > .lrbar:first-child button {
+  font-size: 13px;
+  padding: 8px 11px;
+}
+.learn .lrbox > h3 {
+  margin-block: 5px;
+}

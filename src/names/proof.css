@@ -1,0 +1,90 @@
+.name-proof {
+  scroll-margin-top: 16px;
+}
+.name-proof .card-top > .row small,
+.name-proof .card-bottom > .row small {
+  font-variant-numeric: tabular-nums;
+}
+.proof-tools {
+  padding: 14px 20px 17px;
+}
+.proof-tools .actions {
+  margin-block: 5px;
+}
+.proof-tools .search {
+  min-width: 166px;
+  max-width: 320px;
+  flex: 1;
+}
+.proof-tools select {
+  max-width: 100%;
+}
+.proof-row {
+  display: grid;
+  align-items: center;
+  gap: 12px 20px;
+  grid-template-columns: minmax(155px, 0.64fr) minmax(200px, 1.36fr) auto;
+  padding: 16px 21px;
+  border-top: 1px solid #dfe7ea;
+}
+.proof-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.proof-row strong {
+  font-size: 16px;
+  line-height: 1.28;
+}
+.proof-row > div > .truncate {
+  display: block;
+  margin-top: 4px;
+}
+.proof-focus {
+  background: #f1f9f6;
+  box-shadow: inset 4px 0 #08765f;
+}
+.proof-original {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  background: #eff3f5;
+  border: 1px solid #d8e2e6;
+  border-radius: 8px;
+  padding: 5px 10px 5px 5px;
+  color: #405c6a;
+}
+.proof-original:hover {
+  border-color: #168674;
+  background: #e8f4f0;
+  color: #016451;
+}
+.proof-original .crop {
+  flex: 1;
+}
+.proof-original > span {
+  flex: 1;
+}
+@media (max-width: 1090px) {
+  .proof-row {
+    padding: 13px 15px;
+    gap: 10px 12px;
+    grid-template-columns: minmax(140px, 0.74fr) minmax(160px, 1.26fr) auto;
+  }
+  .proof-row strong {
+    font-size: 14px;
+  }
+  .proof-tools {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 800px) {
+  .proof-row {
+    grid-template-columns: 1fr auto;
+  }
+  .proof-row > div:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

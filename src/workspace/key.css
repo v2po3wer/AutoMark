@@ -1,0 +1,31 @@
+.compare-key .table-wrap {
+  overflow: auto;
+  max-height: min(28vh, 285px);
+  scrollbar-width: thin;
+}
+.compare-key .table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--tint);
+}
+.compare-key .table td,
+.compare-key .table th {
+  padding: 9px 13px;
+}
+.compare-key .mono {
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+.compare-key p {
+  font-size: 13.5px;
+}
+.compare-key b {
+  overflow-wrap: anywhere;
+}
+.compare-key textarea.input {
+  min-height: 84px;
+}
+.compare-key small {
+  line-height: 1.55;
+}

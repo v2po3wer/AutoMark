@@ -1,0 +1,544 @@
+.award-page > .tabs {
+  align-self: flex-start;
+}
+.award-page .card {
+  overflow: hidden;
+}
+.award-page .card-top p {
+  font-size: 12.5px;
+}
+.rule-idx {
+  width: 24px;
+  color: var(--muted);
+  font: 500 12px var(--mono);
+  text-align: center;
+  flex-shrink: 0;
+}
+.rule-row,
+.tie-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 17px;
+}
+.rule-row + .rule-row,
+.tie-row + .tie-row,
+.assignment-item + .assignment-item {
+  border-top: 1px solid var(--border);
+}
+.rule-row .grow,
+.assignment-item .grow {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.rule-row .grow:hover {
+  color: var(--teal);
+}
+.rule-dot {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 4px;
+}
+.rule-colour {
+  padding: 3px;
+  width: 62px;
+}
+.tie-rules {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+}
+.tie-row {
+  padding-inline: 10px;
+  gap: 10px;
+  font-size: 12px;
+}
+.tie-row .numeric {
+  width: 70px;
+}
+.tie-preview td:last-child {
+  font-size: 12px;
+  min-width: 225px;
+  max-width: 480px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.tie-preview .decisive {
+  color: var(--teal);
+  font-weight: 630;
+}
+.tie-preview tbody + tbody {
+  border-top: 2px solid var(--border);
+}
+.assign-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.assignment-card .card-top h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.assignment-card .card-top h2 svg {
+  color: var(--teal);
+}
+.assignment-item {
+  display: flex;
+  align-items: center;
+}
+.assignment-item > button:first-child {
+  padding: 12px 21px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex: 1;
+  min-width: 0;
+}
+.assignment-item > button:first-child:hover,
+.assignment-item > button.active {
+  background: var(--soft);
+}
+.assignment-item > button.active {
+  box-shadow: inset 3px 0 var(--teal);
+}
+.assignment-item .icon-btn {
+  margin-right: 12px;
+}
+.assignment-item b {
+  font-size: 13px;
+}
+.assignment-item > button > b {
+  font-size: 16px;
+}
+.cover-data {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 16px 0 20px;
+  gap: 10px;
+}
+.cover-data span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cover-data b {
+  font-size: 24px;
+  line-height: 1.35;
+  color: var(--teal);
+  letter-spacing: -0.03em;
+}
+.assign .padded p {
+  font-size: 12px;
+}
+.assign .search {
+  max-width: 210px;
+}
+.assign .input.compact {
+  max-width: 221px;
+}
+.recipients {
+  max-height: 500px;
+  overflow: auto;
+}
+.recipients th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+@media (max-width: 1150px) {
+  .assign-summary {
+    gap: 14px;
+  }
+  .assign .card-top {
+    padding: 14px;
+  }
+  .assign .card-top h2 {
+    font-size: 15px;
+  }
+  .assign .link {
+    font-size: 12px;
+  }
+  .assignment-item > button:first-child {
+    padding: 10px 15px;
+  }
+  .cover-data small {
+    font-size: 11px;
+  }
+}
+
+.tie-row .tie-paper {
+  max-width: 145px;
+}
+.tie-row .order-edit {
+  max-width: 145px;
+}
+.tie-row select.grow {
+  flex-basis: 190px;
+}
+@media (max-width: 1130px) {
+  .tie-row {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .tie-row .input {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .tie-row .order-edit {
+    max-width: 105px;
+  }
+}
+
+/* The preview stays in view when an organiser edits a rule with many conditions. */
+.am-aw-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.am-aw-editor > * {
+  min-width: 0;
+}
+.am-aw-live {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  border-radius: var(--radius);
+  padding: 16px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  position: sticky;
+  top: 78px;
+  max-height: max(360px, calc(100vh - 235px));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.am-aw-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 0;
+  background: var(--paper);
+}
+.am-aw-counts > div {
+  display: flex;
+  min-width: 0;
+  padding: 0 12px;
+  flex-direction: column;
+  line-height: 1.25;
+  gap: 3px;
+}
+.am-aw-counts > div + div {
+  border-left: 1px solid var(--border);
+}
+.am-aw-counts b {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+}
+.am-aw-counts > div:first-child b {
+  color: var(--teal);
+}
+.am-aw-live .note {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+.am-aw-distribution {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.am-aw-strip {
+  display: flex;
+  height: 13px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--border);
+}
+.am-aw-strip > span + span {
+  box-shadow: inset 1px 0 var(--paper);
+}
+.am-aw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.am-aw-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.am-aw-legend b {
+  color: var(--ink);
+}
+.am-aw-legend .rule-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+.am-aw-distribution + p {
+  margin: 12px 0;
+}
+.am-aw-view {
+  display: grid;
+  min-width: 0;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 7px;
+}
+.am-aw-view .input,
+.am-aw-view .search {
+  font-size: 12.5px;
+}
+.am-aw-view .search {
+  max-width: none;
+}
+.am-aw-people {
+  overflow: auto;
+  min-height: 96px;
+  flex: 1 1 auto;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.am-aw-people > div {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.35;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.am-aw-people > div + div {
+  border-top: 1px solid var(--border);
+}
+.am-aw-people > div > .split small {
+  flex-shrink: 0;
+  max-width: 45%;
+  text-align: right;
+}
+.am-aw-people > small {
+  display: block;
+  padding: 14px;
+}
+.am-aw-people strong {
+  font-weight: 620;
+}
+.am-aw-people .pill {
+  font-size: 10px;
+}
+.am-aw-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.card > .am-aw-pager {
+  padding: 8px 15px;
+  border-top: 1px solid var(--border);
+}
+.am-aw-limit > label,
+.am-aw-condition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 570;
+  gap: 8px;
+}
+.am-aw-limit > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 25px;
+}
+.am-aw-limit input[type='range'] {
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.am-aw-limit .input.numeric,
+.am-aw-condition .input.numeric {
+  text-align: right;
+  min-height: 32px;
+  padding: 5px 7px;
+}
+.am-aw-editor .am-aw-link {
+  background: var(--soft);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.am-aw-conditions {
+  border-block-start: 1px solid var(--border);
+  padding: 12px 0;
+}
+.am-aw-conditions summary {
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.am-aw-conditions > div {
+  margin-top: 10px;
+}
+.am-aw-filter {
+  display: grid;
+  grid-template-columns: 1fr 0.85fr 1fr 30px;
+  gap: 5px;
+  align-items: center;
+}
+.am-aw-filter .input {
+  font-size: 12.5px;
+  padding-inline: 6px;
+}
+.am-aw-filter datalist {
+  display: none;
+}
+.am-aw-reason,
+.am-aw-bound,
+.am-aw-link {
+  overflow-wrap: anywhere;
+}
+.am-aw-explained {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 15px;
+}
+.am-aw-explained p {
+  font-size: 13px;
+}
+.am-aw-shortcuts {
+  margin: 8px 0;
+}
+.am-aw-bound {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 10px minmax(0, 1fr) 64px 80px;
+  gap: 14px;
+  padding: 14px 21px;
+  text-align: left;
+}
+.am-aw-bound + .am-aw-bound {
+  border-top: 1px solid var(--border);
+}
+.am-aw-bound strong {
+  text-align: right;
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+.am-aw-bound:hover {
+  background: var(--soft);
+}
+.am-aw-bound .stack.tight {
+  gap: 2px;
+}
+.am-aw-tune {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 600;
+}
+.am-aw-flags {
+  color: var(--amber);
+}
+.assignment-item .btn.small {
+  flex-shrink: 0;
+  margin-inline-end: 6px;
+}
+.assignment-card .card-top {
+  flex-wrap: wrap;
+}
+.award-page .recipients {
+  overscroll-behavior: contain;
+}
+.award-page .recipients td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.award-page .recipients td:nth-child(3) {
+  min-width: 120px;
+}
+.award-page .recipients td:nth-child(5) {
+  min-width: 120px;
+}
+.award-page .recipients td:nth-child(6) {
+  min-width: 115px;
+}
+.award-page .recipients td button.link {
+  text-align: left;
+}
+@media (max-width: 1010px) {
+  .am-aw-editor {
+    gap: 16px;
+  }
+  .am-aw-live {
+    padding: 12px;
+  }
+  .assign-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .assignment-item .btn.small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 830px), (max-height: 546px) {
+  .am-aw-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .am-aw-live {
+    position: static;
+    max-height: none;
+  }
+  .am-aw-people {
+    max-height: 260px;
+  }
+}
+@media (max-width: 600px) {
+  .am-aw-bound {
+    padding-inline: 12px;
+    grid-template-columns: 10px 1fr 40px;
+    gap: 8px;
+  }
+  .am-aw-tune {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+  .am-aw-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .am-aw-filter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .am-aw-counts b {
+    font-size: 18px;
+  }
+  .am-aw-counts > div {
+    padding: 0 6px;
+  }
+  .am-aw-editor .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

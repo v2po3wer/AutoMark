@@ -1,0 +1,8 @@
+# Optional CPU training environment, independent of the desktop build.
+# Use the PyTorch CPU wheel index for torch, as shown in README.md.
+torch==2.9.1
+numpy==2.2.6
+Pillow==13.0.0
+opencv-python-headless==4.12.0.88
+onnx==1.19.1
+onnxruntime==1.23.2

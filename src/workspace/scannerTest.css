@@ -1,0 +1,94 @@
+.test-steps label.grow {
+  flex: 1;
+  min-width: 0;
+}
+.test-steps label .input {
+  width: 100%;
+  margin-top: 7px;
+}
+.test-steps .test-stage {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 15px;
+}
+.test-stage > span {
+  align-self: flex-start;
+  border-radius: 9px;
+  font-weight: 650;
+  color: var(--teal);
+  background: var(--soft);
+  padding: 7px 10px;
+}
+.test-stage p,
+.scanner-outcome p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.test-stage button {
+  min-width: 145px;
+}
+.test-steps details > summary {
+  color: var(--teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+.scanner-outcome,
+.test-steps {
+  overflow-wrap: anywhere;
+}
+.scanner-pattern {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+.scanner-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 4px;
+}
+.scanner-answers div {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  padding: 5px 1px;
+  border-radius: 5px;
+  background: var(--bg);
+  font-size: 13px;
+}
+.scanner-answers .scanner-digits {
+  grid-column: span 2;
+}
+.scanner-answers small {
+  font-size: 11px;
+}
+@media (max-width: 680px) {
+  .test-stage {
+    flex-wrap: wrap;
+  }
+  .test-stage .grow {
+    width: 80%;
+  }
+}
+
+.scanner-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg);
+}
+.scanner-evidence b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.scanner-answers b {
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+}

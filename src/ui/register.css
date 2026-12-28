@@ -1,0 +1,402 @@
+.reg {
+  container: register / inline-size;
+  --reg-muted: var(--muted);
+}
+.reg-start {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  gap: 17px;
+  min-width: 0;
+}
+.reg-start p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.reg-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-height: 340px;
+  padding: 35px;
+  text-align: center;
+  border: 1.5px dashed #bbd0ca;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.reg-drop.active {
+  background: #e8f7f1;
+  border-color: #368474;
+}
+.reg-drop h2 {
+  margin-top: 11px;
+  letter-spacing: -0.03em;
+}
+.reg-drop p {
+  max-width: 290px;
+  margin: 6px auto 21px;
+}
+.reg-drop .link {
+  margin-top: 15px;
+  font-size: 12px;
+}
+.reg-guide {
+  padding: 26px 28px;
+}
+.reg-guide h3 {
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+.reg-guide dl {
+  margin: 19px 0 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 14px 22px;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
+  line-height: 1.55;
+  font-size: 12.5px;
+}
+.reg-guide dt {
+  font-weight: 620;
+  color: #344b53;
+}
+.reg-guide dd {
+  margin: 0;
+  color: var(--reg-muted);
+  overflow-wrap: anywhere;
+}
+.reg-print {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 21px;
+}
+.reg-print .glyph {
+  width: 38px;
+  height: 38px;
+}
+.reg-print small {
+  display: block;
+  margin-top: 3px;
+}
+.reg-print {
+  padding: 16px 21px;
+}
+.reg-print h3 {
+  font-size: 14px;
+  font-weight: 625;
+}
+.reg-print .stack {
+  gap: 6px;
+  margin-right: 3px;
+}
+.reg-print .check {
+  font-size: 12.5px;
+  color: #42585e;
+}
+.reg-filters .search {
+  width: 228px;
+}
+.reg-filters .input {
+  font-size: 12.5px;
+}
+.reg-filters .input.compact {
+  max-width: 180px;
+}
+.reg-filters {
+  gap: 10px;
+}
+.reg-list {
+  position: relative;
+  scroll-margin-top: 12px;
+}
+.reg-list .card-top {
+  padding-block: 14px;
+}
+.reg-list .card-top h2 {
+  font-size: 15px;
+}
+.reg-list .card-top .link {
+  font-size: 12px;
+}
+.reg-list .table-wrap {
+  border-radius: 0 0 12px 12px;
+}
+.reg-list .table td {
+  padding-block: 10px;
+}
+.reg-list .table th {
+  padding-block: 11px;
+}
+.reg-list .table :is(td, th):first-child {
+  padding-left: 21px;
+}
+.reg-list .table :is(td, th):last-child {
+  padding-right: 21px;
+}
+.reg-list .table td.mono {
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  color: #435962;
+}
+.reg-list .reg-reused {
+  display: block;
+  margin-top: 3px;
+  color: var(--amber);
+  font-size: 11px;
+}
+.reg-list .table td:first-child,
+.reg-list .table td:last-child {
+  width: 1%;
+}
+.reg-sort,
+.reg-scan,
+.reg-pupil,
+.reg-actions {
+  display: flex;
+  align-items: center;
+}
+.reg-sort {
+  gap: 5px;
+}
+.reg-sort svg {
+  color: #758a91;
+}
+.reg-sort:hover,
+.reg-list th[aria-sort]:not([aria-sort='none']) .reg-sort,
+.reg-list th[aria-sort]:not([aria-sort='none']) .reg-sort svg {
+  color: var(--teal);
+}
+.reg-pupil {
+  gap: 10px;
+  max-width: min(360px, 28cqw);
+  text-align: left;
+}
+.reg-pupil .person {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  font-size: 11.5px;
+}
+.reg-pupil b {
+  font-size: 13px;
+  font-weight: 600;
+  display: block;
+}
+.reg-pupil:hover b {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.reg-pupil small {
+  display: block;
+  font-size: 11.5px;
+  margin-top: 1px;
+}
+.reg-paper {
+  color: #3a525c;
+  font-weight: 540;
+  font-size: 12px;
+}
+.reg-details {
+  color: #41575e;
+  display: block;
+  font-size: 12.5px;
+  max-width: min(260px, 19cqw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.reg-scan {
+  gap: 4px;
+  color: var(--muted);
+}
+.reg-scan:hover {
+  color: var(--teal);
+}
+.reg-scan:hover .pill {
+  box-shadow: 0 0 0 1px currentColor;
+}
+.reg-wait {
+  font-size: 12px;
+  color: var(--muted);
+}
+.reg-actions {
+  justify-content: flex-end;
+  gap: 3px;
+}
+.reg-actions .icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.reg-no-matches {
+  text-align: center;
+  padding: 45px 20px;
+  font-size: 13px;
+  color: var(--reg-muted);
+}
+.reg-no-matches .link {
+  margin-left: 4px;
+}
+.reg-file-overlay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  position: sticky;
+  top: 15px;
+  padding: 16px;
+  margin: 10px 15px;
+  background: #edfaf5;
+  color: var(--teal);
+  border: 1px dashed #409587;
+  border-radius: 10px;
+  font-weight: 580;
+  pointer-events: none;
+}
+.reg-import .tabs {
+  align-self: flex-start;
+}
+.reg-import .note p {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.reg-accept {
+  align-items: flex-start;
+  margin-right: auto;
+  font-size: 12.5px;
+}
+.reg-accept input {
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+.reg-import .note {
+  margin: 0;
+}
+.reg-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.reg-totals b {
+  font-size: 15px;
+  font-weight: 640;
+  color: var(--ink);
+  margin-right: 2px;
+}
+.reg-totals span + span {
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+.reg-preview {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.reg-preview .table :is(th, td) {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.reg-preview .table th {
+  font-size: 11.5px;
+}
+.reg-preview .table small {
+  display: block;
+  color: var(--amber);
+}
+.reg-changes {
+  display: block;
+  margin-top: 3px;
+}
+.reg-pagination {
+  justify-content: flex-end;
+  padding: 4px 9px;
+  border-top: 1px solid var(--border);
+}
+.reg-impact {
+  padding: 13px 15px;
+  margin: 15px 0;
+  border: 1px solid #e7d8b8;
+  background: #fffaee;
+  color: #735019;
+  border-radius: 9px;
+}
+.reg-import .reg-impact {
+  margin: 0;
+}
+.reg-impact strong {
+  display: block;
+  font-size: 13px;
+}
+.reg-impact p,
+.dialog .reg-impact p {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+@container register (max-width: 930px) {
+  .reg-start {
+    gap: 13px;
+  }
+  .reg-guide {
+    padding: 20px;
+  }
+  .reg-guide dl {
+    gap: 12px 16px;
+  }
+  .reg-drop {
+    padding: 25px;
+  }
+  .reg-filters .tabs button {
+    padding-inline: 9px;
+  }
+  .reg-filters .search {
+    width: 198px;
+  }
+  .reg-list .table :is(td, th) {
+    padding-inline: 9px;
+  }
+  .reg-list .table :is(td, th):first-child {
+    padding-left: 15px;
+  }
+  .reg-list .table :is(td, th):last-child {
+    padding-right: 14px;
+  }
+  .reg-list .card-top,
+  .reg-list .card-bottom,
+  .reg-print {
+    padding-inline: 15px;
+  }
+  .reg-actions {
+    gap: 0;
+  }
+  .reg-actions .icon-btn {
+    width: 28px;
+  }
+  .reg-pupil {
+    max-width: 210px;
+  }
+  .reg-pupil .person {
+    display: none;
+  }
+  .reg-print .glyph {
+    display: none;
+  }
+}
+@container register (max-width: 730px) {
+  .reg-start {
+    grid-template-columns: 1fr;
+  }
+  .reg-drop {
+    min-height: 250px;
+  }
+  .reg-print {
+    flex-wrap: wrap;
+  }
+  .reg-print .grow {
+    flex-basis: 100%;
+  }
+}
