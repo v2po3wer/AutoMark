@@ -2,11 +2,11 @@
 
 AutoMark is a free desktop application for marking competitions from scanned answer sheets. It reads multiple-choice and integer answers, supports human marking of written work and keeps projects on your computer.
 
-**[Download the Windows x64 installer](https://github.com/v2po3wer/AutoMark/releases/download/v2.2.0/AutoMark-Community-2.2.0-Setup-x64.exe)** · [Guide (PDF)](https://github.com/v2po3wer/AutoMark/releases/download/v2.2.0/AutoMark-2.2.0-Guide.pdf) · [All release files](https://github.com/v2po3wer/AutoMark/releases/tag/v2.2.0)
+**[Download the Windows x64 installer](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-Community-2.2.0-Setup-x64.exe?raw=true)** · [Guide (PDF)](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-2.2.0-Guide.pdf?raw=true) · [All release files](https://github.com/v2po3wer/AutoMark/tree/main/Downloads)
 
 ## Start with the demo
 
-Install **AutoMark Community 2.2.0** on Windows 10 or 11 x64 and choose **Open demo**. Review the two incomplete names, check the answers and preview a [sample score report](https://github.com/v2po3wer/AutoMark/releases/download/v2.2.0/Example-score-report.pdf). The demo uses fictional pupils and disables live email. The Windows installer is unsigned.
+Install **AutoMark Community 2.2.0** on Windows 10 or 11 x64 and choose **Open demo**. Review the two incomplete names, check the answers and preview a [sample score report](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/Example-score-report.pdf?raw=true). The demo uses fictional pupils and disables live email. The Windows installer is unsigned.
 
 For your own competition, use **Setup assistant** to set the scoring rules, print answer sheets and check the scanner. You can mark offline, compare follow-on rounds and produce individual reports and certificates.
 

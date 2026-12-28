@@ -1,0 +1,4 @@
+35992cd305adaa3738ffa21347463ad981f950ec42e92e5f56cdf8caf9c18da0  AutoMark-Community-2.2.0-Setup-x64.exe
+76ad276ec390b8f85c71dc140e4859239f8052d72699824c8211d73954ea8963  AutoMark-Community-2.2.0-Source.zip
+bb840ca9d62c5d242996339a9b3afdf88cde4a74d292f1516bebd98b6c093f57  AutoMark-2.2.0-Guide.pdf
+573788d03e9be54744b66a3bd5e3a48dad76fe740337e5a22a0e94032a64b385  Example-score-report.pdf
