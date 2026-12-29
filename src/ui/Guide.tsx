@@ -105,21 +105,34 @@ const topics: Topic[] = [
         </>,
       ],
       [
+        'Import and mark',
+        <>
+          Ordinary imports read names locally in the background. Opening name entry reuses completed
+          suggestions. Select <b>Import &amp; mark</b> to accept confident readings on new sheets and open
+          draft results. Choose <b>Accept all readable names</b> to include doubtful spellings. Resolve any
+          remaining checks in Scan inbox.
+        </>,
+      ],
+      [
         'Choose a reader',
         <>
-          Select <b>Read names from sheets</b>. Enhanced compares readers. Fast prioritises speed. Classic
-          uses the earlier model. Choose <b>Rapid name entry</b> to type every name yourself.
+          In Scan inbox, select <b>Read and accept all</b> for one-click entry including uncertain spellings.{' '}
+          <b>Accept confident readings</b> leaves doubtful names for you. <b>Review all</b> lets you decide
+          each spelling. For reader settings select <b>Read names from sheets</b>. Enhanced compares readers.
+          Fast prioritises speed. Classic uses the earlier model. Choose <b>Rapid name entry</b> to type every
+          name yourself.
         </>,
       ],
       [
         'Check the handwriting',
         <>
           Use <b>Find uncertain names</b> to prioritise weak or conflicting suggestions. Compare each name
-          with its scan. Choose a suggestion or type it, then press <b>Enter</b> to save.
+          with its scan. Press <b>Enter</b> to accept the first suggestion or save your correction.{' '}
+          <b>Alt+2</b> copies the alternative.
         </>,
       ],
     ],
-    note: 'Names stay on this device. Every spelling needs your confirmation, even when several readings agree.',
+    note: 'Undo a batch in Scan inbox before the next edit. Under Proofread names, choose Edit names to correct spellings beside the scans. Enter or Tab saves and advances. Shift moves back. Escape cancels the current change.',
   },
   {
     title: 'Review',
@@ -438,8 +451,8 @@ const shortcuts = [
   ['Ctrl + K', 'Find tools, names and scripts'],
   ['Ctrl + S', 'Export a project backup'],
   ['?', 'Open this guide'],
-  ['Alt + 1 / 2', 'Copy a suggestion into the empty name field'],
-  ['Enter', 'Save the current name'],
+  ['Alt + 2', 'Copy the alternative into an empty name field'],
+  ['Enter', 'Save your spelling or accept the first suggestion and advance'],
   ['Alt + ← / →', 'Previous or next script'],
   ['Alt + ↑ / ↓', 'Cycle through issues in Review'],
   ['Ctrl + Enter', 'Approve the current review'],

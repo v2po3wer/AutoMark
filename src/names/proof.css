@@ -88,3 +88,16 @@
     grid-row: 2;
   }
 }
+.proof-row:focus-within:has(.proof-cell) {
+  background: #f0faf7;
+  box-shadow: inset 4px 0 #08765f;
+}
+.proof-row .proof-cell {
+  width: 100%;
+  min-width: 0;
+  font-weight: 600;
+}
+.proof-row:has(.proof-cell) {
+  padding-block: 9px;
+  scroll-margin-block: 60px;
+}

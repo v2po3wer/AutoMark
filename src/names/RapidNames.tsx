@@ -1,3 +1,7 @@
+import { useImports } from '../imports/ImportHost'
+import { batchPrefix, nameBatch, type BatchMode } from './batch'
+import type { Readings } from './readingQueue'
+type StartMode = BatchMode | 'review'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -33,19 +37,29 @@ export function RapidNames({
   inbox?: boolean
   shortcut?: boolean
 }) {
-  const { project } = useDesk()
+  const { project, history, restore, go } = useDesk()
+  const imports = useImports()
+  disabled = disabled || imports.busy
   const queue = useMemo(
     () => nameQueue(project),
     [project.scripts, project.preset, project.roster, project.retiredCodes]
   )
-  const [session, start] = useState<{ ids: string[]; read: boolean }>()
-  if (!queue.length && !session) return null
-  const open = (read: boolean) => start({ ids: queue.map((s) => s.id), read })
-  const locked = 'Save or discard this correction first.'
+  const [session, start] = useState<{ ids: string[]; read: boolean; mode?: StartMode }>()
+  const batchAction =
+    inbox && (['undo', 'redo'] as const).find((dir) => history.peek(dir)?.label.startsWith(batchPrefix))
+  const accepted = inbox ? project.scripts.filter((s) => s.autoName && s.status !== 'excluded') : []
+  const scored = accepted.filter((s) => s.status !== 'pending')
+  if (!queue.length && !session && !accepted.length && !batchAction) return null
+  const open = (read: boolean, mode?: StartMode) => {
+    if (disabled) return
+    imports.stopNames()
+    start({ ids: queue.map((s) => s.id), read, mode })
+  }
+  const locked = imports.busy ? 'Finish the current import first.' : 'Save or discard this correction first.'
   const buttons = (
     <>
       <button
-        className="btn primary read-name-button"
+        className={inbox ? 'btn read-name-button' : 'btn primary read-name-button'}
         onClick={() => open(true)}
         disabled={disabled}
         title={disabled ? locked : 'Read names offline and check each suggestion against the scan'}
@@ -65,38 +79,108 @@ export function RapidNames({
   return (
     <>
       {shortcut && !!queue.length && (
-        <button className="btn" onClick={() => open(true)}>
+        <button className="btn" disabled={disabled} onClick={() => open(true)}>
           <ScanText /> Check names ({queue.length})
         </button>
       )}
-      {!shortcut &&
-        !!queue.length &&
-        (inbox ? (
-          <div className="card split wrap name-choices">
-            <div className="grow">
-              <h3>
-                {queue.length} {queue.length === 1 ? 'name' : 'names'} to check · No register needed
-              </h3>
+      {inbox && (!!queue.length || !!accepted.length || batchAction) && (
+        <div className="card stack name-choices">
+          {!!queue.length && (
+            <>
+              <div className="split wrap">
+                <h3>
+                  {queue.length} {queue.length === 1 ? 'handwritten name' : 'handwritten names'} to read
+                </h3>
+                <small>Offline · Enhanced · Two passes</small>
+              </div>
+              <div className="actions wrap">
+                <button className="btn primary" disabled={disabled} onClick={() => open(true, 'all')}>
+                  <ScanText /> Read and accept all
+                </button>
+                <button className="btn" disabled={disabled} onClick={() => open(true, 'confident')}>
+                  Accept confident readings
+                </button>
+                <button className="btn" disabled={disabled} onClick={() => open(true, 'review')}>
+                  Review all
+                </button>
+              </div>
               <p>
-                Check offline suggestions or type each name.{' '}
-                {queue.some((s) => s.studentCode) && 'Printed codes stay on the scripts.'}
+                Accept all saves the best available spelling, even when uncertain. Confident readings leave
+                doubtful names for you. Existing names and codes stay unchanged.
               </p>
+              <div className="actions wrap">{buttons}</div>
+            </>
+          )}
+          {(!!accepted.length || batchAction) && (
+            <div className="actions wrap">
+              {!!scored.length && (
+                <button
+                  className="btn"
+                  onClick={() =>
+                    go('awards', undefined, 'proof', {
+                      filter: 'auto',
+                      order: 'source',
+                      paper: '',
+                      query: '',
+                    })
+                  }
+                >
+                  Proofread auto-accepted names ({scored.length})
+                </button>
+              )}
+              {scored.length < accepted.length && (
+                <button
+                  className="btn"
+                  onClick={() => go('review', accepted.find((s) => s.status === 'pending')?.id)}
+                >
+                  Other checks ({accepted.length - scored.length})
+                </button>
+              )}
+              {batchAction && (
+                <button className="btn" disabled={disabled} onClick={() => restore(batchAction)}>
+                  {batchAction === 'undo' ? 'Undo name batch' : 'Redo name batch'}
+                </button>
+              )}
             </div>
-            <div className="actions">{buttons}</div>
-          </div>
-        ) : (
-          buttons
-        ))}
-      {session && <NameSession ids={session.ids} auto={session.read} close={() => start(undefined)} />}
+          )}
+        </div>
+      )}
+      {!shortcut && !inbox && !!queue.length && buttons}
+      {session && (
+        <NameSession
+          mode={session.mode}
+          ids={session.ids}
+          auto={session.read}
+          close={() => start(undefined)}
+        />
+      )}
     </>
   )
 }
 
-function NameSession({ ids, auto, close }: { ids: string[]; auto: boolean; close: () => void }) {
-  const { project, update, saveFailed } = useDesk()
-  const [preparing, prepare] = useState(false)
+function NameSession({
+  ids,
+  auto,
+  close,
+  mode,
+}: {
+  mode?: StartMode
+  ids: string[]
+  auto: boolean
+  close: () => void
+}) {
+  const { project, current: live, update, saveFailed, nav, history, restore, notify } = useDesk()
+  const [preparing, prepare] = useState(!!mode)
+  const [initial, setInitial] = useState(mode)
+  const [summary, setSummary] = useState<{
+    accepted: number
+    pending: number
+    uncertain: number
+    left: number
+    label: string
+  }>()
   const [queue, setQueue] = useState<ReviewQueue>()
-  const session = useHandwriting(auto, () => setQueue(undefined))
+  const session = useHandwriting(auto, () => setQueue(undefined), useImports().nameCache)
   const onResult = useCallback((id: string, result: Reading) => {
     setQueue((old) => old && { ...old, results: new Map(old.results).set(id, result) })
   }, [])
@@ -162,6 +246,35 @@ function NameSession({ ids, auto, close }: { ids: string[]; auto: boolean; close
     else move(to, view)
   }
 
+  function review(next: ReviewQueue) {
+    const order = readingOrder(pages, reviewResults(next.results, next.extra))[next.filter]
+    setQueue(next)
+    setInitial(undefined)
+    prepare(false)
+    move(firstUnchecked(pages, order) ?? order[0])
+  }
+  function applyBatch(readings: Readings, choice: BatchMode) {
+    const p = live()
+    if (p.scripts !== project.scripts || p.preset !== project.preset || p.roster !== project.roster) {
+      close()
+      notify('These scripts changed. Start the reading again.', 'error')
+      return
+    }
+    const { scripts, accepted, pending, uncertain } = nameBatch(p, readings, choice, session.smart)
+    const label =
+      batchPrefix + accepted + ' accepted, ' + uncertain + ' uncertain, ' + pending + ' with other checks.'
+    if (accepted) {
+      update({ scripts }, label)
+      if (live().scripts !== scripts) {
+        close()
+        return
+      }
+    }
+    setQueue({ results: readings, filter: 'all', extra: true })
+    setInitial(undefined)
+    prepare(false)
+    setSummary({ accepted, pending, uncertain, left: pages.filter((x) => !x.saved).length - accepted, label })
+  }
   if (preparing)
     return (
       <PreReadDialog
@@ -169,16 +282,74 @@ function NameSession({ ids, auto, close }: { ids: string[]; auto: boolean; close
         pages={pages}
         previous={queue?.results}
         strict={queue?.extra}
+        startMode={initial}
         close={close}
-        review={(next) => {
-          const order = readingOrder(pages, reviewResults(next.results, next.extra))[next.filter]
-          setQueue(next)
-          prepare(false)
-          move(firstUnchecked(pages, order) ?? order[0])
-        }}
+        review={review}
+        accept={applyBatch}
       />
     )
-
+  if (summary)
+    return (
+      <Modal
+        title="Name reading complete"
+        width={590}
+        onClose={close}
+        actions={
+          <div className="actions wrap">
+            {!!summary.accepted && nav.page === 'scan' && history.peek('undo')?.label === summary.label && (
+              <button
+                className="btn"
+                onClick={() => {
+                  close()
+                  restore('undo')
+                }}
+              >
+                Undo name batch
+              </button>
+            )}
+            {!!summary.left && queue && (
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setSummary(undefined)
+                  review(queue)
+                }}
+              >
+                Review remaining ({summary.left})
+              </button>
+            )}
+            <button className={summary.left ? 'btn' : 'btn primary'} onClick={close}>
+              Done
+            </button>
+          </div>
+        }
+      >
+        <div className="stack tight">
+          <SaveError />
+          <h3>
+            {summary.accepted} accepted · {summary.left} left to enter
+          </h3>
+          {!!summary.uncertain && (
+            <p>
+              {summary.uncertain} accepted with uncertain or repeated spellings. Use the Uncertain readings
+              filter in Proofread names to check them.
+            </p>
+          )}
+          {!!summary.pending && <p>{summary.pending} named scripts still need other checks in Review.</p>}
+          {!!summary.accepted && (
+            <p>
+              Use Awards &amp; rounds → Proofread names to check scored scripts. Undo the whole batch before
+              your next edit in this session.
+            </p>
+          )}
+          {!!summary.left && (
+            <p>
+              Readings without a usable full name and any skipped suggestions stay available for manual entry.
+            </p>
+          )}
+        </div>
+      </Modal>
+    )
   if (!current) {
     const pending = list.filter((i) => pages[i].saved && pages[i].script.status === 'pending').length
     const next = firstUnchecked(pages, order.all)
@@ -248,9 +419,19 @@ function NameSession({ ids, auto, close }: { ids: string[]; auto: boolean; close
     setDraft(value)
   }
   function save() {
-    if (!valid) return
-    if (edited) {
-      const entered = recordName(project, script, paper, text)
+    // Only an untouched empty field can accept a suggestion. The first
+    // displayed spelling is the one the operator saw when pressing Enter.
+    const suggested =
+      !text && draft === undefined
+        ? options.current?.querySelector<HTMLButtonElement>('[data-reading="1"]')?.dataset.suggestion
+        : undefined
+    if (suggested && sameName(project.scripts, script, field.id, suggested)) {
+      edit(suggested)
+      return
+    }
+    if (!valid && !suggested) return
+    if (edited || suggested) {
+      const entered = recordName(project, script, paper, suggested || text)
       update(
         { scripts: project.scripts.map((s) => (s.id === script.id ? entered : s)) },
         'Entered name on ' +
@@ -355,7 +536,27 @@ function NameSession({ ids, auto, close }: { ids: string[]; auto: boolean; close
                 </div>
               )}
             </div>
-            <div ref={options}>
+            <div
+              ref={options}
+              onKeyDown={(e) => {
+                if (
+                  e.key !== 'Enter' ||
+                  !(e.target instanceof HTMLButtonElement) ||
+                  e.target.dataset.reading !== '1'
+                )
+                  return
+                e.preventDefault()
+                if (
+                  !e.nativeEvent.isComposing &&
+                  !e.repeat &&
+                  !e.ctrlKey &&
+                  !e.altKey &&
+                  !e.metaKey &&
+                  !e.shiftKey
+                )
+                  save()
+              }}
+            >
               <NameSuggestion
                 key={script.id}
                 session={session}
@@ -391,13 +592,7 @@ function NameSession({ ids, auto, close }: { ids: string[]; auto: boolean; close
                 onChange={(e) => edit(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.nativeEvent.isComposing) return
-                  if (
-                    e.altKey &&
-                    !e.ctrlKey &&
-                    !e.metaKey &&
-                    !e.shiftKey &&
-                    (e.key === '1' || e.key === '2')
-                  ) {
+                  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === '2') {
                     // Copy only into an empty field. Never overwrite staff typing or save a suggestion.
                     e.preventDefault()
                     if (!text && !e.repeat)
@@ -406,7 +601,7 @@ function NameSession({ ids, auto, close }: { ids: string[]; auto: boolean; close
                         ?.click()
                   } else if (e.key === 'Enter') {
                     e.preventDefault()
-                    if (!e.repeat) save()
+                    if (!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) save()
                   } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                     e.preventDefault()
                     if (!e.repeat && (e.key === 'ArrowRight' || index > 0))
@@ -425,6 +620,7 @@ function NameSession({ ids, auto, close }: { ids: string[]; auto: boolean; close
               </NoticeBox>
             )}
             <small className="rapid-keys">
+              <kbd>Enter</kbd> Accept first or save typed name &nbsp; · &nbsp;
               <kbd>Alt</kbd> <kbd>←</kbd> Previous &nbsp; · &nbsp; <kbd>Alt</kbd> <kbd>→</kbd> Skip &nbsp; ·
               &nbsp; <kbd>Esc</kbd> Close
             </small>

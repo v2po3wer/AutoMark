@@ -89,6 +89,7 @@ export type RosterEntry = {
 }
 export type Script = {
   optical?: import('../scan/evidence').OpticalEvidence
+  autoName?: 'clear' | 'uncertain'
   review?: import('../review/decisions').ReviewState
   scanMatch?: import('../imports/ledger').ScanMatch
   /** Manual records have no image. An intentional blank is distinct from an unmarked cell. */

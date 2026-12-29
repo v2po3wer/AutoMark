@@ -18,6 +18,7 @@ export type Reading = {
 export type Request = { id: string; image: ImageData; classicHeight: number; native: boolean } & Settings
 export type NativeReply = { id: string; nativeResult: Prediction | null }
 export type Reply = { id: string } & ({ pixels: Float32Array; model: ReaderModel } | { result: Reading })
+export type ReadingCache = WeakMap<Script, Cached>
 type Cached = { source: string; paper: Paper; settings: Settings; result: Reading }
 
 // Extract just the writing, leaving the field label and the printed rule outside
@@ -43,14 +44,16 @@ async function crop(script: Script, paper: Paper) {
 }
 
 // One queue, one reader, at most one job in flight. All predictions
-// stay in memory and are discarded when staff leave this dialog.
+// stay in memory. An import can prime the open project’s weak cache.
 export class NameReader {
+  constructor(private shared?: ReadingCache) {}
   private cache = new Map<string, Cached>()
   private worker?: Worker
   private abort?: () => void
 
   private stop() {
-    this.worker?.terminate()
+    if (!this.worker) return
+    this.worker.terminate()
     this.worker = undefined
     void window.desktop?.stopReader?.().catch(() => {})
   }
@@ -70,7 +73,7 @@ export class NameReader {
     onFirst?: (value: Reading) => void
   ): Promise<Reading | undefined> {
     this.cancel()
-    const hit = this.cache.get(script.id)
+    const hit = this.cache.get(script.id) ?? this.shared?.get(script)
     if (
       hit &&
       hit.source === script.image &&
@@ -94,7 +97,11 @@ export class NameReader {
         this.worker?.removeEventListener('error', fail)
         this.worker?.removeEventListener('messageerror', fail)
         if (!result || result.error) this.stop()
-        else this.cache.set(script.id, { source: script.image, paper, settings, result })
+        else {
+          const value = { source: script.image, paper, settings, result }
+          this.cache.set(script.id, value)
+          if (settings.model === 'enhanced' && settings.multiple) this.shared?.set(script, value)
+        }
         resolve(result)
       }
       const fail = () =>

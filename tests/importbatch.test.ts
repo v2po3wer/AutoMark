@@ -360,3 +360,15 @@ test('reopening after final pages were saved can finish without reselecting a fi
   assert.deepEqual(g.pages, [])
   assert.deepEqual(g.p.importWarnings, [])
 })
+
+test('one-click marking policy is retained on an interrupted import', async () => {
+  const f = fixture()
+  f.watch = ({ page }) => {
+    if (page === 1) f.control.abort()
+  }
+  const source = start(file(4))
+  const { row } = await f.run({ ...source, policy: { ...policy, draftNames: 'confident' } })
+  assert.equal(row.state, 'paused')
+  const restored = unpackProject(packProject(f.p))
+  assert.equal(restored.imports?.[0].draftNames, 'confident')
+})

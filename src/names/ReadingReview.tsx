@@ -1,3 +1,4 @@
+import type { BatchMode } from './batch'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
 import type { Script, Paper } from '../core/types'
@@ -16,6 +17,8 @@ export function PreReadDialog({
   pages,
   previous,
   strict = false,
+  startMode,
+  accept,
   review,
   close,
 }: {
@@ -23,6 +26,8 @@ export function PreReadDialog({
   pages: Page[]
   previous?: Readings
   strict?: boolean
+  startMode?: BatchMode | 'review'
+  accept: (readings: Readings, mode: BatchMode) => void
   review: (queue: ReviewQueue) => void
   close: () => void
 }) {
@@ -88,6 +93,14 @@ export function PreReadDialog({
     }
   }, [reader, model, multiple, pages, previous, total])
 
+  const dispatched = useRef(false)
+  useEffect(() => {
+    if (!startMode || dispatched.current || status !== 'complete') return
+    dispatched.current = true
+    if (startMode === 'review') review({ results: results.current, filter: 'all', extra })
+    else accept(results.current, startMode)
+  }, [status, startMode, extra, review, accept])
+
   function cancel() {
     stop.current?.abort()
     reader.cancel()
@@ -96,8 +109,16 @@ export function PreReadDialog({
 
   return (
     <Modal
-      title="Find uncertain names"
-      width={560}
+      title={
+        startMode === 'all'
+          ? 'Read and accept all'
+          : startMode === 'confident'
+            ? 'Accept confident readings'
+            : startMode === 'review'
+              ? 'Review all'
+              : 'Find uncertain names'
+      }
+      width={620}
       onClose={status ? close : cancel}
       actions={
         status ? (
@@ -156,6 +177,16 @@ export function PreReadDialog({
             <span className={'pill ' + (flagged ? 'pending' : 'neutral')}>{flagged} flagged</span>
           </div>
         </div>
+        {status === 'complete' && !startMode && (
+          <div className="actions wrap">
+            <button className="btn" onClick={() => accept(results.current, 'confident')}>
+              Accept confident readings
+            </button>
+            <button className="btn" onClick={() => accept(results.current, 'all')}>
+              Accept all
+            </button>
+          </div>
+        )}
         {status && !!borderline && (
           <label className="check">
             <input type="checkbox" checked={extra} onChange={(e) => toggle(e.target.checked)} />
@@ -176,12 +207,14 @@ export function PreReadDialog({
           </p>
         )}
         <p>
-          {!status
-            ? 'Cancel at any time to review the names checked so far.'
-            : flagged
-              ? 'Flags prioritise blank, weak or conflicting readings. You can start with those scans or review in page order.'
-              : 'Compare each suggestion against the name on the scan.'}{' '}
-          Every name needs your confirmation. Closing the queue clears the suggestions.
+          {!status && startMode && startMode !== 'review'
+            ? (startMode === 'all'
+                ? 'Every usable first suggestion will be saved, including uncertain spellings. '
+                : 'Doubtful readings will stay in the review queue. ') +
+              'Cancel before the batch finishes to leave names unchanged.'
+            : status === 'complete'
+              ? 'Accept all includes uncertain spellings. Confident readings exclude flagged, borderline or repeated names. Review all lets you check each scan yourself.'
+              : 'No names have been changed. Closing the queue clears suggestions.'}
         </p>
       </div>
     </Modal>

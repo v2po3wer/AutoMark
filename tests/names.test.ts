@@ -1,3 +1,8 @@
+import { ImportNames, type NameProgress } from '../src/names/importNames'
+import { amendName } from '../src/names/proofEdit'
+import { nameBatch, batchPrefix } from '../src/names/batch'
+import { nameProof, proofList, returningView } from '../src/names/proof'
+import { SessionHistory } from '../src/workspace/history'
 import { fixturePreset } from './fixture'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -238,4 +243,131 @@ test('custom name fields use the same path and only clear their own prompt', () 
   assert.equal(entered.status, 'reviewed')
   paper.fields = []
   assert.equal(nameQueue(project).length, 0)
+})
+
+test('one click saves usable readings in one undo step, preserving other checks and later proofreading', () => {
+  const { project, script, paper } = sample()
+  const extra: Issue = { kind: 'answer', question: 1, message: 'Faint mark.' }
+  const copy = (id: string, changes: Partial<Script> = {}) => ({ ...script, id, fingerprint: id, ...changes })
+  project.scripts.push(
+    copy('uncertain'),
+    copy('faint', { issues: [...script.issues, extra] }),
+    copy('blank'),
+    copy('linked', { registerName: 'Existing Pupil' }),
+    copy('typed', { fields: { ...script.fields, name: 'Staff Entry' } })
+  )
+  const before = structuredClone(project)
+  const readings = new Map([
+    [script.id, { readings: ['Alex Smith'] }],
+    ['uncertain', { readings: ['Abi Jones', 'Ari Jones'], flag: 'Passes disagree' }],
+    ['faint', { readings: ['JAY WU'] }],
+    ['blank', { readings: [] }],
+    ['linked', { readings: ['Wrong Person'] }],
+    ['typed', { readings: ['Wrong Again'] }],
+  ])
+  const safe = nameBatch(project, readings, 'confident', true)
+  assert.equal(safe.accepted, 2)
+  assert.equal(safe.scripts[1].fields.name, '')
+  const batch = nameBatch(project, readings, 'all', true)
+  assert.deepEqual([batch.accepted, batch.uncertain, batch.pending], [3, 1, 1])
+  assert.deepEqual(project, before)
+  assert.deepEqual(batch.scripts.slice(3), before.scripts.slice(3))
+  assert.equal(batch.scripts[2].fields.name, 'Jay Wu')
+  assert.deepEqual(batch.scripts[2].issues, [extra])
+  const changes = { scripts: batch.scripts }
+  const history = new SessionHistory()
+  history.record(project, changes, batchPrefix + batch.accepted, true, 100)
+  const edited = { ...project, ...changes }
+  const undo = history.restore(edited, 'undo')!
+  assert.deepEqual(undo.scripts, before.scripts)
+  assert.deepEqual(history.restore(undo, 'redo')!.scripts, edited.scripts)
+  const reopened = unpackProject(packProject(edited))
+  const rows = nameProof(rankProject(reopened), reopened.roster)
+  const view = { filter: 'auto', order: 'source', paper: '', query: '' } as const
+  assert.deepEqual(returningView(rows, undefined, view), view)
+  assert.equal(proofList(rows, 'auto', '', '', 'source').length, 2)
+  assert.equal(proofList(rows, 'uncertain', '', '', 'source')[0].saved, 'Abi Jones')
+  assert.equal(recordName(reopened, reopened.scripts[1], paper, 'Ari Jones').autoName, undefined)
+})
+
+test('confident mode leaves repeated spellings and incomplete reads for review', () => {
+  const { project, script } = sample()
+  project.scripts.push({ ...script, id: 'b', fingerprint: 'b' }, { ...script, id: 'c', fingerprint: 'c' })
+  const readings = new Map([
+    [script.id, { readings: ['Alex Smith'] }],
+    ['b', { readings: ['ALEX SMITH'] }],
+    ['c', { readings: ['Kim Vale'], incomplete: true }],
+  ])
+  assert.equal(nameBatch(project, readings, 'confident', true).accepted, 0)
+  assert.equal(nameBatch(project, readings, 'all', true).uncertain, 3)
+})
+
+test('background reading is serial, scoped to saved imports and rejects stale proposals', async () => {
+  const { project, script } = sample()
+  const second = { ...script, id: 's2', fingerprint: 'different' }
+  const linked = { ...script, id: 's3', registerName: 'Linked Pupil' }
+  const old = { ...script, id: 's4' }
+  project.scripts = [old, script, second, linked]
+  const calls: string[] = []
+  const progress: NameProgress[] = []
+  const queue = new ImportNames(new WeakMap(), (p) => progress.push(p), {
+    read: async (s) => {
+      calls.push(s.id)
+      await Promise.resolve()
+      return { readings: [s.id === 's1' ? 'Mary Rose' : 'Ali Smith'] }
+    },
+    clear: () => {},
+  })
+  queue.add(project, [script])
+  queue.add(project, [script, second, linked])
+  assert.deepEqual(calls, ['s1'])
+  assert.equal(queue.results(project).size, 0)
+  assert.ok(await queue.finish())
+  assert.deepEqual(calls, ['s1', 's2'])
+  assert.deepEqual(progress.at(-1), { state: 'complete', done: 2, total: 2 })
+  assert.equal(queue.results(project).size, 2)
+  assert.equal(script.fields.name, '')
+  project.scripts[1] = { ...script, image: 'new image' }
+  const batch = nameBatch(project, queue.results(project), 'confident', true)
+  assert.equal(batch.accepted, 1)
+  assert.equal(batch.scripts[2].fields.name, 'Ali Smith')
+  assert.equal(batch.scripts[0], old)
+  assert.equal(batch.scripts[1], project.scripts[1])
+  assert.equal(batch.scripts[3], linked)
+})
+
+test('interruption or reader failure withholds the whole automatic name batch', async () => {
+  for (const cancel of [true, false]) {
+    const { project, script } = sample()
+    const progress: NameProgress[] = []
+    const reader = new ImportNames(new WeakMap(), (p) => progress.push(p), {
+      read: async () => (cancel ? { readings: ['Ali Smith'] } : { readings: [], error: true }),
+      clear: () => {},
+    })
+    reader.add(project, [script])
+    if (cancel) reader.stop()
+    assert.equal(await reader.finish(), false)
+    assert.equal(reader.results(project).size, 0)
+    assert.equal(progress.at(-1)?.state, cancel ? 'stopped' : 'failed')
+  }
+})
+
+test('grid edits preserve marks and the original scan, protect links and survive a project round trip', () => {
+  const { project, script, paper } = sample()
+  const saved = { ...recordName(project, script, paper, 'Ali Smith'), autoName: 'uncertain' as const }
+  project.scripts = [saved]
+  assert.throws(() => amendName(project, saved, '  '))
+  assert.throws(() => amendName(project, { ...saved }, 'New Name'))
+  const corrected = amendName(project, saved, '  Alex  Smith ')
+  assert.equal(corrected[0].fields.name, 'Alex Smith')
+  assert.equal(corrected[0].autoName, undefined)
+  assert.equal(corrected[0].answers, saved.answers)
+  assert.equal(corrected[0].image, saved.image)
+  assert.equal(corrected[0].rawFields, saved.rawFields)
+  assert.equal(saved.fields.name, 'Ali Smith')
+  const copy = unpackProject(packProject({ ...project, scripts: corrected }))
+  assert.equal(rankProject(copy)[0].student, 'Alex Smith')
+  assert.equal(rankProject(copy)[0].score, rankProject(project)[0].score)
+  const linked = { ...saved, registerName: 'Register Name' }
+  assert.throws(() => amendName({ ...project, scripts: [linked] }, linked, 'Different Name'))
 })

@@ -67,6 +67,7 @@ export function recordName(project: Project, script: Script, paper: Paper, text:
   if (!name || name.length > 100) throw new Error('Enter a name of up to 100 characters.')
   const entered: Script = {
     ...script,
+    autoName: undefined,
     fields: { ...script.fields, [field.id]: name },
     issues: script.issues.filter((i) => !resolvedByName(script, field, i)),
     status: 'pending',

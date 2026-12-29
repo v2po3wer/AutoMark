@@ -236,6 +236,7 @@ const issue = z.object({
 })
 const script = z.object({
   optical: opticalSchema.optional(),
+  autoName: z.enum(['clear','uncertain']).optional(),
   review: reviewStateSchema.optional(),
   scanMatch: scanMatchSchema.optional(),
   manual: z.boolean().optional(),

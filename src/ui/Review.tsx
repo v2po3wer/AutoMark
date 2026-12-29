@@ -296,6 +296,7 @@ function Editor({
   function field(id: string, value: string) {
     const f = fields.find((i) => i.id === id)
     const update: Partial<Script> = { fields: { ...s.fields, [id]: value } }
+    if (f?.role === 'name') update.autoName = undefined
     if (f?.role === 'email') update.email = value
     change(update)
   }
@@ -305,7 +306,7 @@ function Editor({
       const v = f.role === 'name' ? r.name : f.role === 'email' ? r.email : r.fields[f.id]
       if (v || f.role === 'email') details[f.id] = v || ''
     }
-    change({ studentCode: r.code, registerName: r.name, email: r.email, fields: details })
+    change({ autoName: undefined, studentCode: r.code, registerName: r.name, email: r.email, fields: details })
     matching(false)
   }
   function unlink() {

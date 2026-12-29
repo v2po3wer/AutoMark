@@ -69,6 +69,8 @@ const job = z
     state: z.enum(['active', 'paused', 'stopped', 'complete']),
     sensitivity: z.enum(['standard', 'cautious', 'relaxed']),
     acceptStrokes: z.boolean(),
+    draftNames: z.enum(['confident', 'all']).optional(),
+    skipReading: z.boolean().optional(),
     files: z.array(source).min(1).max(20000),
     acknowledged: z.object({ at: z.iso.datetime(), note: z.string().max(400) }).optional(),
   })

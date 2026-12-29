@@ -167,7 +167,7 @@ export function Welcome({
         </div>
         <footer>
           <span>
-            {edition.brand} &nbsp;·&nbsp; {window.desktop?.version || '2.2.0'}
+            {edition.brand} &nbsp;·&nbsp; {window.desktop?.version || '2.2.2'}
           </span>
           <span>{edition.title}</span>
         </footer>

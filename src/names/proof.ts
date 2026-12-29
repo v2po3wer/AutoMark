@@ -1,7 +1,8 @@
 import type { Result, RosterEntry } from '../core/types'
 import { nameField } from './entry'
 
-export type ProofFilter = 'all' | 'recipients' | 'repeat' | 'missing' | 'typed' | 'different'
+export type ProofFilter =
+  'auto' | 'uncertain' | 'all' | 'recipients' | 'repeat' | 'missing' | 'typed' | 'different'
 export type ProofOrder = 'name' | 'source' | 'paper'
 
 // Preserve letters and accents. For a second look, group variants that
@@ -68,6 +69,7 @@ export type ProofRow = ReturnType<typeof nameProof>[number]
 // Restore the view after Review. If a correction resolved the current filter,
 // keep the sort order and show the corrected row in the full list.
 export function returningView(rows: ProofRow[], id?: string, view?: ProofView): ProofView {
+  if (view && !id) return view
   if (view && id) {
     const row = rows.find((row) => row.result.script.id === id)
     if (!row || proofList([row], view.filter, view.paper, view.query, view.order).length) return view
@@ -90,6 +92,8 @@ export function proofList(
     if (filter === 'recipients' && !row.recipient) return false
     if (filter === 'repeat' && !row.repeat) return false
     if (filter === 'missing' && row.saved) return false
+    if (filter === 'auto' && !row.result.script.autoName) return false
+    if (filter === 'uncertain' && row.result.script.autoName !== 'uncertain') return false
     if (filter === 'typed' && row.registered) return false
     if (filter === 'different' && !row.different) return false
     return words.every((word) => row.query.includes(word))

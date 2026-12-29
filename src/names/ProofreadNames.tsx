@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, ZoomIn, UsersRound } from 'lucide-react'
+import { amendName, editableName } from './proofEdit'
 import { layout } from '../scan/layout'
 import { SearchBox, useDesk } from '../ui/common'
 import { ScanInspector } from '../review/ScanInspector'
@@ -17,7 +18,7 @@ import './proof.css'
 const size = 8
 
 export function ProofreadNames() {
-  const { project, results, pending, go, nav } = useDesk()
+  const { project, results, pending, go, nav, current, update, notify, saveFailed } = useDesk()
   const rows = useMemo(() => nameProof(results, project.roster), [results, project.roster])
   const [initial] = useState(() => returningView(rows, nav.id, nav.proof))
   const [query, search] = useState(initial.query)
@@ -28,10 +29,21 @@ export function ProofreadNames() {
   const [focus, highlight] = useState(nav.tab === 'proof' ? nav.id : undefined)
   const top = useRef<HTMLDivElement>(null)
   const active = useRef<HTMLElement>(null)
-  const list = useMemo(
+  // Keep the selected order fixed while typing, even when a spelling
+  // correction would move a row or remove it from the active filter.
+  const [grid, freeze] = useState<string[]>()
+  const [target, focusCell] = useState<string>()
+  const [message, tell] = useState('')
+  const cells = useRef(new Map<string, HTMLInputElement>())
+  const filtered = useMemo(
     () => proofList(rows, filter, paperId, query, order),
     [rows, filter, paperId, query, order]
   )
+  const list = useMemo(() => {
+    if (!grid) return filtered
+    const byId = new Map(rows.map((row) => [row.result.script.id, row]))
+    return grid.flatMap((id) => byId.get(id) ?? [])
+  }, [rows, grid, filtered])
   const [page, turn] = useState(() => {
     const index = list.findIndex((r) => r.result.script.id === focus)
     return index < 0 ? (initial.page ?? 0) : Math.floor(index / size)
@@ -55,6 +67,44 @@ export function ProofreadNames() {
     return areas.get(row.result.paper.id)?.[row.field.id]
   }
   const inspectedArea = areaFor(inspect)
+  const editable = useMemo(() => list.filter(editableName), [list])
+  function jump(row: ProofRow) {
+    const i = list.indexOf(row)
+    turn(Math.floor(i / size))
+    focusCell(row.result.script.id)
+  }
+  useEffect(() => {
+    if (!target) return
+    const input = cells.current.get(target)
+    input?.focus({ preventScroll: true })
+    input?.select()
+    input?.scrollIntoView({ block: 'nearest' })
+    focusCell(undefined)
+  }, [target, position])
+  function commit(row: ProofRow, input: HTMLInputElement, blur = false) {
+    if (input.value === input.defaultValue) return true
+    try {
+      if (saveFailed) throw new Error('Retry the local save before changing names.')
+      const script = row.result.script
+      const scripts = amendName(current(), script, input.value)
+      const value = input.value.trim().replace(/\s+/gu, ' ')
+      if (value !== row.saved) {
+        update({ scripts }, 'Corrected name on ' + script.source + ', page ' + script.page + '.')
+        if (current().scripts !== scripts) throw new Error('The script changed. Check the latest spelling.')
+        tell('Updated page ' + script.page + ' · ' + script.source)
+      }
+      input.value = input.defaultValue = value
+      return true
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Check this spelling.'
+      tell(reason)
+      if (blur) {
+        input.value = input.defaultValue
+        notify('Name unchanged. ' + reason, 'error')
+      } else input.select()
+      return false
+    }
+  }
   useEffect(() => {
     if (!focus || !active.current) return
     const frame = requestAnimationFrame(() => {
@@ -109,69 +159,110 @@ export function ProofreadNames() {
     <div className="card name-proof" ref={top}>
       <div className="card-top split wrap">
         <h2>Check names before printing</h2>
-        {pager()}
+        <div className="actions wrap">
+          {grid ? (
+            <button
+              className="btn small primary"
+              onClick={() => {
+                freeze(undefined)
+                tell('')
+                first()
+              }}
+            >
+              Done editing
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn small primary"
+              disabled={!editable.length || saveFailed}
+              onClick={() => {
+                highlight(undefined)
+                freeze(list.map((row) => row.result.script.id))
+                jump(list.slice(offset).find(editableName) ?? editable[0])
+              }}
+            >
+              Edit names
+            </button>
+          )}
+          {pager()}
+        </div>
       </div>
       <div className="proof-tools stack tight">
         <p>
-          Compare the name on each report with the original scan. Open a script in Review to make a
-          correction. {pending > 0 && 'Only scored scripts appear here.'}{' '}
+          {grid
+            ? 'Enter or Tab saves and advances. Hold Shift to go back. Escape cancels the current change. Leaving a cell saves its spelling.'
+            : 'Choose Edit names to correct spellings beside the scans. Use Review for linked names and contact details.'}{' '}
+          {pending > 0 && 'Only scored scripts appear here.'}{' '}
           {project.confirmed && 'Editing a script will reopen the results.'}
         </p>
-        <div className="actions wrap">
-          <SearchBox
-            value={query}
-            onChange={(v) => {
-              search(v)
-              first()
-            }}
-            placeholder="Name, code or PDF"
-          />
-          <select
-            className="input compact"
-            aria-label="Choose names to check"
-            value={filter}
-            onChange={(e) => {
-              show(e.target.value as ProofFilter)
-              first()
-            }}
-          >
-            <option value="all">All results ({rows.length})</option>
-            <option value="recipients">Awards or invites ({recipients})</option>
-            <option value="repeat">Repeated names ({repeats})</option>
-            <option value="missing">Missing names ({missing})</option>
-            <option value="typed">Without a register name ({manual})</option>
-            <option value="different">Differs from register ({differences})</option>
-          </select>
-          <select
-            className="input compact"
-            aria-label="Choose paper for names"
-            value={paperId}
-            onChange={(e) => {
-              choose(e.target.value)
-              first()
-            }}
-          >
-            <option value="">All papers</option>
-            {project.preset.papers.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code}
+        {grid ? (
+          <small role="status">
+            {message || 'Order fixed while editing · ' + editable.length + ' editable names'}
+          </small>
+        ) : (
+          <div className="actions wrap">
+            <SearchBox
+              value={query}
+              onChange={(v) => {
+                search(v)
+                first()
+              }}
+              placeholder="Name, code or PDF"
+            />
+            <select
+              className="input compact"
+              aria-label="Choose names to check"
+              value={filter}
+              onChange={(e) => {
+                show(e.target.value as ProofFilter)
+                first()
+              }}
+            >
+              <option value="all">All results ({rows.length})</option>
+              <option value="recipients">Awards or invites ({recipients})</option>
+              <option value="repeat">Repeated names ({repeats})</option>
+              <option value="missing">Missing names ({missing})</option>
+              <option value="auto">
+                Auto-accepted ({rows.filter((r) => r.result.script.autoName).length})
               </option>
-            ))}
-          </select>
-          <select
-            className="input compact"
-            aria-label="Sort names"
-            value={order}
-            onChange={(e) => {
-              sort(e.target.value as ProofOrder)
-              first()
-            }}
-          >
-            <option value="name">Name A–Z</option>
-            <option value="paper">Paper, then name</option>
-            <option value="source">PDF, then page</option>
-          </select>
-        </div>
+              <option value="uncertain">
+                Uncertain readings ({rows.filter((r) => r.result.script.autoName === 'uncertain').length})
+              </option>
+              <option value="typed">Without a register name ({manual})</option>
+              <option value="different">Differs from register ({differences})</option>
+            </select>
+            <select
+              className="input compact"
+              aria-label="Choose paper for names"
+              value={paperId}
+              onChange={(e) => {
+                choose(e.target.value)
+                first()
+              }}
+            >
+              <option value="">All papers</option>
+              {project.preset.papers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.code}
+                </option>
+              ))}
+            </select>
+            <select
+              className="input compact"
+              aria-label="Sort names"
+              value={order}
+              onChange={(e) => {
+                sort(e.target.value as ProofOrder)
+                first()
+              }}
+            >
+              <option value="name">Name A–Z</option>
+              <option value="paper">Paper, then name</option>
+              <option value="source">PDF, then page</option>
+            </select>
+          </div>
+        )}
         {repeats > 0 && (
           <small className="row gap8">
             <UsersRound size={15} />
@@ -224,10 +315,67 @@ export function ProofreadNames() {
               <small className="row gap8 wrap">
                 <b>{paper.code}</b>
                 {script.studentCode && <span>#{script.studentCode}</span>}
+                {script.autoName && (
+                  <span className={'pill ' + (script.autoName === 'uncertain' ? 'pending' : 'neutral')}>
+                    {script.autoName === 'uncertain' ? 'Uncertain reading' : 'Auto-accepted'}
+                  </span>
+                )}
                 {repeat && <span className="pill pending">Repeated</span>}
                 {!saved && <span className="pill pending">No name</span>}
               </small>
-              <strong>{student}</strong>
+              {grid && editableName(row) ? (
+                <input
+                  className="input proof-cell"
+                  defaultValue={saved}
+                  ref={(el) => {
+                    if (el) cells.current.set(script.id, el)
+                    else cells.current.delete(script.id)
+                  }}
+                  aria-label={'Name on ' + paper.code + ', ' + script.source + ', page ' + script.page}
+                  readOnly={saveFailed}
+                  maxLength={100}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onBlur={(e) => commit(row, e.currentTarget, true)}
+                  onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
+                    const input = e.currentTarget
+                    if (e.key === 'Escape') {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      input.value = input.defaultValue
+                      input.select()
+                      tell('Change cancelled.')
+                      return
+                    }
+                    if (!['Enter', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+                    const backwards = e.shiftKey || e.key === 'ArrowUp'
+                    const next = editable[editable.indexOf(row) + (backwards ? -1 : 1)]
+                    if (e.repeat) {
+                      e.preventDefault()
+                      return
+                    }
+                    if (!commit(row, input)) {
+                      e.preventDefault()
+                      return
+                    }
+                    if (!next && e.key === 'Tab') return
+                    e.preventDefault()
+                    if (next) jump(next)
+                    else {
+                      input.select()
+                      tell(
+                        backwards
+                          ? 'First editable name.'
+                          : 'End of list. Choose Done editing to refresh the order.'
+                      )
+                    }
+                  }}
+                />
+              ) : (
+                <strong>{student}</strong>
+              )}
               {(different || (!saved && registered)) && (
                 <small className="gold">Register shows {registered}</small>
               )}

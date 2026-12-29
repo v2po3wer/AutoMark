@@ -2,15 +2,39 @@
 
 AutoMark is a free desktop application for marking competitions from scanned answer sheets. It reads multiple-choice and integer answers, supports human marking of written work and keeps projects on your computer.
 
-**[Download the Windows x64 installer](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-Community-2.2.0-Setup-x64.exe?raw=true)** · [Guide (PDF)](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-2.2.0-Guide.pdf?raw=true) · [All release files](https://github.com/v2po3wer/AutoMark/tree/main/Downloads)
+**[Download the Windows x64 installer](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-Community-2.2.2-Setup-x64.exe?raw=true)** · [Guide (PDF)](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-2.2.2-Guide.pdf?raw=true) · [All release files](https://github.com/v2po3wer/AutoMark/tree/main/Downloads)
 
 ## Start with the demo
 
-Install **AutoMark Community 2.2.0** on Windows 10 or 11 x64 and choose **Open demo**. Review the two incomplete names, check the answers and preview a [sample score report](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/Example-score-report.pdf?raw=true). The demo uses fictional pupils and disables live email. The Windows installer is unsigned.
+Install **AutoMark Community 2.2.2** on Windows 10 or 11 x64 and choose **Open demo**. Review the two incomplete names, check the answers and preview a [sample score report](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/Example-score-report.pdf?raw=true). The demo uses fictional pupils and disables live email. The Windows installer is unsigned.
 
 For your own competition, use **Setup assistant** to set the scoring rules, print answer sheets and check the scanner. You can mark offline, compare follow-on rounds and produce individual reports and certificates.
 
 [Build from source](#build-and-test-the-app) · [MIT licence](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+
+## From scans to draft results
+
+**One-click batch**  In Scan inbox, select Import & mark. Choose the PDFs or page images. AutoMark reads the sheets, checks the handwritten names, marks the answers and calculates provisional scores and ranks. Only the new import is eligible for automatic name entry. Nothing is sent or confirmed.
+
+**Choose which spellings to accept**  Accept confident readings leaves doubtful and repeated names for you. Select Accept all readable names before importing to include them. Unreadable strips, identity conflicts and other unresolved checks still need review. Use Undo name batch in Scan inbox before your next edit to keep the scans and reverse the name entries.
+
+**Check the draft**  A clear batch opens Results from the inbox. Otherwise, check the batch summary and import warnings. Resolve checks opens Review. View draft results shows scored scripts only. As you resolve the remaining issues, scores and ranks update automatically.
+
+**Read ahead during ordinary imports**  Choose PDFs, images, a folder or drop scans into the inbox. The local reader prepares suggestions as pages are saved. It never accepts a name in an ordinary import. In low memory mode reading begins after scanning. Stop reading names at any time. Completed suggestions are available until you close the project.
+
+**Correct names in a grid**  In Awards & rounds, open Proofread names. Filter the list, then choose Edit names. Compare each spelling with its scan. Enter or Tab saves and advances. Hold Shift to go back. Escape cancels the current change. Leaving a cell also saves. Done editing refreshes the order. Use full Review for register links and contact details.
+
+## Read handwritten names
+
+**One click for the whole queue**  Open Scan inbox and choose Read and accept all. AutoMark reads the outstanding names locally and saves its first usable full name on each eligible sheet, including uncertain or repeated spellings. Sheets without a usable reading stay in the queue. Existing names and register matches are left alone.
+
+**Leave doubtful spellings for review**  Choose Accept confident readings to leave uncertain, repeated or conflicting readings for manual checking. Either batch action keeps other scan issues open. Wait for the summary to see how many names were saved.
+
+**Check every name yourself**  Choose Review all. Press Enter in the untouched name field to accept the first suggestion and move on. To correct it, type the name or click Use and edit it. Enter saves your text. Alt+2 copies the alternative into an empty field. Check repeated names before confirming.
+
+**Undo in one step**  Use Undo name batch in the summary or Scan inbox before your next edit. Redo name batch restores the readings. Undo history is only available in this session. Cancelling during reading leaves the names unchanged.
+
+**Proofread later**  In Scan inbox choose Proofread auto-accepted names. You can also use Awards & rounds and open Proofread names. Filter by Auto-accepted or Uncertain readings and compare names against the scans. Choose Review to correct a name. Sheets with unresolved checks stay in Review until approved.
 
 ## Mark a booklet
 
@@ -106,7 +130,7 @@ Mix multiple choice, integers and written questions, mark scans or enter results
 
 ### Start on Windows 10 or 11 x64
 
-- Run `AutoMark-Community-2.2.0-Setup-x64.exe`. Find **AutoMark Community 2.2** and this guide in the Start menu.
+- Run `AutoMark-Community-2.2.2-Setup-x64.exe`. Find **AutoMark Community 2.2** and this guide in the Start menu.
 
 The installer is unsigned. Ask IT for approval if Windows blocks the app. For the source package, see **Build and test the app**.
 
@@ -221,7 +245,7 @@ Ask pupils to write their full name in BLOCK CAPITALS on one line. You can turn 
 
 ![Check the suggested spelling against the printed demo sheet before saving.](docs/images/names.png)
 
-You can switch **Offline suggestions** on or off in the same window. Wait for the first suggestion or keep typing. Select **Use** or **Another option** and check the highlighted differences against the scan. From an empty name field, **Alt+1** or **Alt+2** copies the corresponding suggestion. Correct any errors before pressing **Enter**.
+You can switch **Offline suggestions** on or off in the same window. Wait for the first suggestion or keep typing. Select **Use** or **Another option** and check the highlighted differences against the scan. From an empty name field, **Enter** accepts the first suggestion and advances. **Alt+2** copies the alternative. Correct any errors before pressing **Enter**.
 
 ## Prioritise uncertain names
 

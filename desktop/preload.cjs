@@ -1,7 +1,7 @@
 'use strict'
 const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('desktop', {
-  version: '2.2.0',
+  version: '2.2.2',
   save: (name, bytes) => transfer('save', [name], bytes),
   verify: (settings) => ipcRenderer.invoke('desktop:verify', settings),
   deliver: (settings, item) => ipcRenderer.invoke('desktop:deliver', settings, item),

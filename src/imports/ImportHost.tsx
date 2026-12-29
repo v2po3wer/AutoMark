@@ -15,12 +15,22 @@ import { getPreferences } from '../settings/preferences'
 import type { Policy, ScanProgress } from './runner'
 import { ongoing, summary, withCheckpoint, type ImportJob } from './ledger'
 import { chooseFolder, reconnect, selectFiles, type Selected } from './sources'
+import { ImportNames, type NameProgress } from '../names/importNames'
+import type { ReadingCache } from '../handwriting/reader'
+import { batchPrefix, nameBatch, type BatchMode } from '../names/batch'
+import { confirmationProblem } from '../core/edits'
 import './progress.css'
 
 const locks = new Set<string>()
 export const importActive = (projectId: string) => locks.has(projectId)
 type Task = { controller: AbortController; stop: boolean; detached: boolean }
 type Queue = {
+  names?: NameProgress
+  preRead: boolean
+  toggleRead: (v: boolean) => void
+  nameCache: ReadingCache
+  stopNames: () => void
+  marking: boolean
   progress?: ScanProgress
   busy: boolean
   background: boolean
@@ -52,6 +62,15 @@ export function ImportHost({ children }: { children: ReactNode }) {
   const [background, minimise] = useState(false)
   const [lowMemory, setLow] = useState(false)
   const [waiting, wait] = useState<'pause' | 'stop'>()
+  const [preRead, toggleRead] = useState(true)
+  const [nameCache] = useState<ReadingCache>(() => new WeakMap())
+  const [names, reading] = useState<NameProgress>()
+  const [marking, mark] = useState(false)
+  const backgroundReader = useRef<ImportNames | null>(null)
+  function stopNames() {
+    backgroundReader.current?.stop()
+    backgroundReader.current = null
+  }
   const task = useRef<Task | null>(null)
   const kept = useRef<{ id: string; files: Map<string, File> } | null>(null)
   useEffect(() => {
@@ -69,6 +88,7 @@ export function ImportHost({ children }: { children: ReactNode }) {
         locks.delete(id)
         task.current = null
       }
+      stopNames()
       kept.current = null
     }
   }, [id])
@@ -94,6 +114,8 @@ export function ImportHost({ children }: { children: ReactNode }) {
       if (p.id !== id) throw new Error('The active project changed.')
       return p
     }
+    let reader: ImportNames | undefined
+    let detachedReading = false
     try {
       const selected = selection ? await selection : []
       if (selection && !selected.length) {
@@ -115,9 +137,28 @@ export function ImportHost({ children }: { children: ReactNode }) {
       if (resume && !files) throw new Error('Reselect the unfinished source files to resume.')
       const { runImport } = await import('./runner')
       await desk.flush()
+      if (self.detached || self.controller.signal.aborted) return
+      stopNames()
+      reading(undefined)
+      mark(!!policy.draftNames)
+      if (!policy.skipReading || policy.draftNames) {
+        reader = new ImportNames(nameCache, (p) => {
+          if (!self.detached && backgroundReader.current === reader) reading(p)
+        })
+        backgroundReader.current = reader
+        self.controller.signal.addEventListener('abort', () => reader?.stop(), { once: true })
+        if (resume && !low) {
+          const ids = new Set(resume.files.map((f) => f.id))
+          reader.add(
+            current(),
+            current().scripts.filter((s) => ids.has(s.batchId))
+          )
+        }
+      }
       const { row, files: used } = await runImport(
         {
           current,
+          committed: low ? undefined : (p, scripts) => reader?.add(p, scripts),
           update: (patch, message) => latest.current.update(patch, message),
           flush: () => latest.current.flush(),
           progress: (value) => {
@@ -130,6 +171,60 @@ export function ImportHost({ children }: { children: ReactNode }) {
       if (self.detached) return
       kept.current = row.state === 'paused' ? { id: row.id, files: used } : null
       const { read, flagged, failures } = summary(row)
+      if (reader && row.state === 'complete' && !self.controller.signal.aborted) {
+        if (low) {
+          const ids = new Set(row.files.map((f) => f.id))
+          reader.add(
+            current(),
+            current().scripts.filter((s) => ids.has(s.batchId))
+          )
+        }
+        const active = reader
+        const complete = active.finish().finally(() => {
+          if (backgroundReader.current === active) backgroundReader.current = null
+        })
+        if (policy.draftNames) {
+          const ok = await complete
+          if (self.detached || self.controller.signal.aborted) return
+          if (!ok) {
+            desk.notify('Saved the scans. Name reading stopped. No names were applied.', 'info')
+            return
+          }
+          const p = current()
+          if (p.imports?.[0] !== row || latest.current.saveFailed)
+            throw new Error('Review the saved scans before continuing.')
+          const batch = nameBatch(p, active.results(p), policy.draftNames, true)
+          if (batch.accepted) {
+            latest.current.update(
+              { scripts: batch.scripts },
+              batchPrefix + batch.accepted + ' accepted during import, ' + batch.uncertain + ' uncertain.'
+            )
+            if (current().scripts !== batch.scripts)
+              throw new Error('Check the latest scripts before applying the names.')
+            await latest.current.flush()
+          }
+          const saved = current()
+          const problem = confirmationProblem(saved)
+          const count = saved.scripts.filter((s) => s.status === 'reviewed' || s.status === 'ready').length
+          const blocked = !!problem || !count || !!failures
+          desk.notify(
+            read +
+              ' imported · ' +
+              batch.accepted +
+              ' names accepted · ' +
+              count +
+              ' scored. ' +
+              (blocked ? 'Check outstanding items in Scan inbox.' : 'Draft results ready.'),
+            blocked ? 'info' : 'success'
+          )
+          if (!blocked && latest.current.nav.page === 'scan') latest.current.go('results')
+          return
+        }
+        // Ordinary imports can be used immediately. Opening a name dialog
+        // takes over from pre-reading and reuses the finished entries.
+        detachedReading = true
+        void complete.catch(() => active.stop('failed'))
+      }
       const label = row.state === 'paused' ? 'Paused. ' : row.state === 'stopped' ? 'Stopped. ' : ''
       desk.notify(
         label +
@@ -143,7 +238,9 @@ export function ImportHost({ children }: { children: ReactNode }) {
     } catch (e) {
       if (!self.detached) desk.notify(errorText(e), 'error')
     } finally {
+      if (!detachedReading && reader && backgroundReader.current === reader) stopNames()
       if (task.current === self) {
+        mark(false)
         task.current = null
         locks.delete(id)
         setBusy(false)
@@ -168,6 +265,12 @@ export function ImportHost({ children }: { children: ReactNode }) {
     kept.current = null
   }
   const queue: Queue = {
+    preRead,
+    toggleRead,
+    names,
+    nameCache,
+    stopNames,
+    marking,
     busy,
     waiting,
     progress,
@@ -194,7 +297,20 @@ export function ImportHost({ children }: { children: ReactNode }) {
 
 export function ImportIndicator() {
   const { project, go } = useDesk()
-  const { busy, progress, minimise } = useImports()
+  const { busy, progress, minimise, names, marking } = useImports()
+  if (names?.state === 'reading' && (!busy || marking))
+    return (
+      <button
+        className="imp-indicator"
+        onClick={() => (busy ? minimise(false) : go('scan'))}
+        aria-label="Show name reading progress"
+      >
+        <LoaderCircle className="spin" size={16} />
+        <span>
+          Names {names.done}/{names.total}
+        </span>
+      </button>
+    )
   if (!busy && !ongoing(project.imports?.[0])) return null
   const label = busy ? (progress ? progress.done + ' pages read' : 'Starting import') : 'Resume scans'
   return (
@@ -212,9 +328,17 @@ export function ImportIndicator() {
 
 export const imageTypes = '.jpg,.jpeg,.png,.bmp,.webp'
 export function ScanProgressPanel() {
-  const { progress: p, background, minimise, waiting, halt, lowMemory } = useImports()
+  const { project: activeProject } = useDesk()
+  const { progress: p, background, minimise, waiting, halt, lowMemory, names, marking } = useImports()
   return (
     <div className="stack imp-progress">
+      {marking && <b>Import &amp; mark · Preparing draft results</b>}
+      {names && (
+        <div role="status">
+          Handwritten names · {names.done} of {names.total} read locally
+          {names.state === 'failed' ? ' · Reader unavailable' : ''}
+        </div>
+      )}
       <div className="split gap12">
         <b className="truncate" title={p?.source}>
           {p?.source || 'Preparing local files…'}
@@ -252,10 +376,12 @@ export function ScanProgressPanel() {
         {lowMemory ? 'Low memory mode is on.' : ''}
       </p>
       <div className="row gap8 wrap">
-        <button className="btn small" disabled={!!waiting} onClick={() => halt(false)}>
-          <Pause />
-          {waiting === 'pause' ? 'Pausing…' : 'Pause'}
-        </button>
+        {!(marking && names && !ongoing(activeProject.imports?.[0])) && (
+          <button className="btn small" disabled={!!waiting} onClick={() => halt(false)}>
+            <Pause />
+            {waiting === 'pause' ? 'Pausing…' : 'Pause'}
+          </button>
+        )}
         <button className="btn small" disabled={!!waiting} onClick={() => halt(true)}>
           <Square />
           {waiting === 'stop' ? 'Stopping…' : 'Stop and keep pages read'}
@@ -349,6 +475,163 @@ export function PausedImport({ job }: { job: ImportJob }) {
         </Modal>
       )}
     </div>
+  )
+}
+
+export function DraftStatus() {
+  const { project, results, pending, go, nav } = useDesk()
+  const { busy } = useImports()
+  const last = project.imports?.[0]
+  if (busy || !last?.draftNames || last.state !== 'complete' || project.confirmed) return null
+  const files = new Set(last.files.map((f) => f.id))
+  const pages = project.scripts.filter((s) => files.has(s.batchId) && s.status !== 'excluded')
+  const accepted = pages.filter((s) => s.autoName)
+  const uncertain = accepted.filter((s) => s.autoName === 'uncertain').length
+  const problem = confirmationProblem(project)
+  const outstanding = project.scripts.find((s) => s.absent || s.unmarked?.length)
+  const warnings = !!project.importWarnings?.length
+  return (
+    <section className="card padded split wrap gap12 draft-status">
+      <div className="stack tight">
+        <h3>
+          {problem
+            ? 'Draft results · Checks remaining'
+            : results.length
+              ? 'Draft results ready'
+              : 'No scored scripts'}
+        </h3>
+        <span>
+          Last import · {pages.length} active {pages.length === 1 ? 'sheet' : 'sheets'} · {accepted.length}{' '}
+          {accepted.length === 1 ? 'name' : 'names'} auto-accepted
+          {uncertain ? ' (' + uncertain + ' uncertain)' : ''}
+        </span>
+        <small>
+          Whole project · {results.length} scored · {pending} pending.{' '}
+          {problem || 'Results remain provisional.'}
+        </small>
+      </div>
+      <div className="actions wrap">
+        {nav.page !== 'scan' && (
+          <button className="btn small" onClick={() => go('scan')}>
+            Scan inbox
+          </button>
+        )}
+        {!!pending && (
+          <button className="btn small primary" onClick={() => go('review')}>
+            Resolve checks
+          </button>
+        )}
+        {!pending && outstanding && (
+          <button className="btn small" onClick={() => go('marking', outstanding.id)}>
+            Check marks
+          </button>
+        )}
+        {!pending && !outstanding && problem && !warnings && (
+          <button className="btn small" onClick={() => go('verification')}>
+            Check verification
+          </button>
+        )}
+        {!!results.length && nav.page !== 'results' && (
+          <button className="btn small" onClick={() => go('results')}>
+            View draft results
+          </button>
+        )}
+        {!!results.length && (
+          <button className="btn small" onClick={() => go('awards', undefined, 'proof')}>
+            Proofread names
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export function BatchBar({
+  policy,
+  preRead,
+  toggle,
+}: {
+  policy: Policy
+  preRead: boolean
+  toggle: (v: boolean) => void
+}) {
+  const { busy, names, start, stopNames } = useImports()
+  const { project } = useDesk()
+  const [mode, choose] = useState<BatchMode>('confident')
+  const blocked = busy || ongoing(project.imports?.[0])
+  const handwriting = project.preset.papers.some((p) =>
+    p.fields.some((f) => f.kind === 'text' && f.role === 'name')
+  )
+  return (
+    <>
+      {!blocked && (
+        <section className="card padded stack tight import-fast">
+          <div className="split wrap gap12">
+            <div className="stack tight">
+              <h3>One-click batch</h3>
+              <small>
+                Select PDFs or images to mark and open draft results. Unresolved checks stay in the inbox.
+              </small>
+            </div>
+            <div className="actions wrap">
+              {handwriting && (
+                <select
+                  className="input compact"
+                  aria-label="Names to accept during marking"
+                  value={mode}
+                  onChange={(e) => choose(e.target.value as BatchMode)}
+                >
+                  <option value="confident">Accept confident readings</option>
+                  <option value="all">Accept all readable names</option>
+                </select>
+              )}
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() =>
+                  start(inputFile('.pdf,application/pdf,' + imageTypes, true).then(selectFiles), {
+                    ...policy,
+                    draftNames: mode,
+                    skipReading: false,
+                  })
+                }
+              >
+                <Upload />
+                Import &amp; mark
+              </button>
+            </div>
+          </div>
+          {handwriting && mode === 'all' && (
+            <small>Includes uncertain and repeated spellings. Check these under Proofread names.</small>
+          )}
+          {handwriting && (
+            <label className="check">
+              <input type="checkbox" checked={preRead} onChange={(e) => toggle(e.target.checked)} />
+              Read names in the background on ordinary imports · Suggestions only
+            </label>
+          )}
+        </section>
+      )}
+      {!busy && names && (
+        <div role="status" className="split wrap gap8 imp-names">
+          <span>
+            {names.state === 'failed'
+              ? 'Offline reader unavailable. Retry from the name queue.'
+              : names.state === 'stopped'
+                ? 'Background reading stopped'
+                : names.state === 'complete'
+                  ? 'Background name reading complete'
+                  : 'Reading names in the background'}{' '}
+            · {names.done} of {names.total} read
+          </span>
+          {names.state === 'reading' && (
+            <button className="link" onClick={stopNames}>
+              Stop reading names
+            </button>
+          )}
+        </div>
+      )}
+    </>
   )
 }
 

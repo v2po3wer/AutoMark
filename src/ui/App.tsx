@@ -1,9 +1,10 @@
 import { provision } from '../learning/matching'
 import { fixedRoundProblem } from '../rounds/fixed'
 import { StaffReport } from '../analysis/StaffReport'
+import { batchPrefix } from '../names/batch'
 import { SessionHistory, type Direction } from '../workspace/history'
 import { confirmationProblem, projectChanges } from '../core/edits'
-import { ImportHost, importActive } from '../imports/ImportHost'
+import { DraftStatus, ImportHost, importActive } from '../imports/ImportHost'
 import { VaultHost, requestOpen } from '../vault/VaultHost'
 import { readLegacy } from '../core/library'
 import { rollover, type Rollover } from '../library/rollover'
@@ -102,6 +103,7 @@ function Results() {
           Check awards
         </button>
       </Header>
+      <DraftStatus />
       {!!pending && (
         <NoticeBox
           type="warn"
@@ -414,7 +416,8 @@ export function App() {
   }
   function restore(direction: Direction) {
     const p = latest.current
-    if (!p || nav.page !== 'overview' || modified || busy || !switching()) return
+    const nameBatch = nav.page === 'scan' && history.peek(direction)?.label.startsWith(batchPrefix)
+    if (!p || (nav.page !== 'overview' && !nameBatch) || modified || busy || !switching()) return
     const next = history.restore(p, direction)
     if (!next) return
     try {

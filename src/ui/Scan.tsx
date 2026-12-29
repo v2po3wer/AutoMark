@@ -18,7 +18,14 @@ import type { Sensitivity } from '../scan/read'
 import { Header, Modal, NoticeBox, SearchBox, Status, nameOf, useDesk } from './common'
 import { RapidNames } from '../names/RapidNames'
 import { nameField } from '../names/entry'
-import { useImports, ScanProgressPanel, PausedImport, ImportChoices } from '../imports/ImportHost'
+import {
+  useImports,
+  ScanProgressPanel,
+  PausedImport,
+  ImportChoices,
+  BatchBar,
+  DraftStatus,
+} from '../imports/ImportHost'
 import { droppedFiles } from '../imports/sources'
 import { acknowledge, marker, ongoing, unfinished } from '../imports/ledger'
 import { duplicate, unassigned } from '../imports/history'
@@ -159,9 +166,9 @@ export default function Scan() {
   const { project, current, update, pending, results, go, nav, notify } = useDesk()
   const [sensitivity, setSensitivity] = useState<Sensitivity>('standard')
   const [ticks, accept] = useState(false)
-  const policy = { sensitivity, acceptStrokes: ticks }
+  const { busy, start: begin, background, preRead, toggleRead } = useImports()
+  const policy = { sensitivity, acceptStrokes: ticks, skipReading: !preRead }
   const [drag, over] = useState(false)
-  const { busy, start: begin, background } = useImports()
   const [history, showHistory] = useState(false)
   const [quarantine, inspect] = useState(false)
   const [comparison, compare] = useState(nav.tab === 'compare' ? nav.id || '' : '')
@@ -307,6 +314,8 @@ export default function Scan() {
           <ImportChoices policy={policy} />
         </div>
       )}
+      <BatchBar policy={policy} preRead={preRead} toggle={toggleRead} />
+      <DraftStatus />
       <div className="scan-options split wrap">
         <div className="row gap12 wrap">
           <button className="link" onClick={() => go('register')}>
@@ -350,7 +359,7 @@ export default function Scan() {
         </NoticeBox>
       )}
       <ImportWarnings inspect={openQuarantine} />
-      <RapidNames inbox />
+      <RapidNames inbox disabled={busy} />
       {!!(scripts.length || summary.unknown) && (
         <div className="imp-summary row gap8 wrap">
           <button

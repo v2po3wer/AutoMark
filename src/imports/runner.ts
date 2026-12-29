@@ -4,9 +4,10 @@ import { MatchIndex } from './matches'
 import { configuration, sourceMetadata, type Selected } from './sources'
 import { ongoing, summary, unfinished, withCheckpoint, type ImportJob } from './ledger'
 
-export type Policy = Pick<ImportJob, 'sensitivity' | 'acceptStrokes'>
+export type Policy = Pick<ImportJob, 'sensitivity' | 'acceptStrokes' | 'draftNames' | 'skipReading'>
 export type ScanProgress = Progress & { failures: number; saved: number; seconds?: number }
 type Port = {
+  committed?: (project: Project, scripts: Script[]) => void
   current: () => Project
   update: (patch: Partial<Project>, message: string) => void
   flush: () => Promise<void>
@@ -197,6 +198,7 @@ export async function runImport(
     await port.flush()
     if (current().imports?.[0] !== row)
       throw new Error('This batch was changed during a save. Check the last saved page.')
+    if (appended.length && !signal.aborted) port.committed?.(current(), appended)
     changes = []
     pending = 0
     saved = result.read

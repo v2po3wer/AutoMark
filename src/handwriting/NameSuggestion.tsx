@@ -3,12 +3,12 @@ import { ListFilter, LoaderCircle, ScanText } from 'lucide-react'
 import type { Script, Paper } from '../core/types'
 import { compareSpellings } from './compare'
 import { nameOptions } from './capitalise'
-import { NameReader, type Model, type Reading } from './reader'
+import { NameReader, type Model, type Reading, type ReadingCache } from './reader'
 
 /** One reader belongs to the open name-entry dialog. Closing the dialog
- * clears all local suggestions. Changing casing only changes presentation. */
-export function useHandwriting(auto: boolean, resetQueue: () => void) {
-  const [reader] = useState(() => new NameReader())
+ * releases its worker. Imported suggestions live only for this project. Changing casing only changes presentation. */
+export function useHandwriting(auto: boolean, resetQueue: () => void, cache?: ReadingCache) {
+  const [reader] = useState(() => new NameReader(cache))
   const [settings, setSettings] = useState({ enabled: auto, model: 'enhanced' as Model, multiple: true })
   const [smart, setSmart] = useState(true)
   useEffect(() => () => reader.clear(), [reader])
@@ -166,9 +166,14 @@ export function NameSuggestion({
                     type="button"
                     className="link"
                     data-reading={i + 1}
+                    data-suggestion={name}
                     aria-label={(i ? 'Another option' : 'Use') + ' “' + name + '”'}
-                    aria-keyshortcuts={'Alt+' + (i + 1)}
-                    title={'Copy into the empty name field with Alt+' + (i + 1)}
+                    aria-keyshortcuts={i ? 'Alt+2' : 'Enter'}
+                    title={
+                      i
+                        ? 'Alt+2 copies this alternative into the empty name field'
+                        : 'Click to copy, or press Enter in the empty name field to accept and advance'
+                    }
                     onClick={() => onChoose(name)}
                   >
                     <span>
@@ -180,7 +185,7 @@ export function NameSuggestion({
                         : name}
                       ”
                     </span>
-                    <kbd aria-hidden="true">Alt {i + 1}</kbd>
+                    <kbd aria-hidden="true">{i ? 'Alt 2' : 'Enter'}</kbd>
                   </button>
                 ))}
                 {!result || result.pending ? (

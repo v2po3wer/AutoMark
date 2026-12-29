@@ -41,3 +41,19 @@
   height: 13px;
   accent-color: var(--teal);
 }
+.import-fast small,
+.draft-status small,
+.imp-names {
+  color: var(--muted);
+  font-size: 13px;
+}
+.imp-names {
+  padding: 3px 6px;
+}
+.import-fast .check {
+  font-size: 13px;
+  margin-top: 6px;
+}
+.draft-status {
+  border-left: 4px solid #08765f;
+}
