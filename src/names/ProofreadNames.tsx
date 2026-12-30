@@ -1,3 +1,17 @@
+import { proofPrefix } from '../workspace/history'
+import { repeatedGroups } from './groups'
+import { CompareButton, CompareNames } from './CompareNames'
+import {
+  reviewSteps,
+  nextStepInReview,
+  remainingChecks,
+  selectBox,
+  type CheckStep,
+  type CheckBox,
+} from './boxReview'
+import { savedReading } from '../handwriting/saved'
+import { nameOptions } from '../handwriting/capitalise'
+import { boxChoices, boxLabels, selectDoubtful } from './boxReview'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, ZoomIn, UsersRound } from 'lucide-react'
 import { amendName, editableName } from './proofEdit'
@@ -18,7 +32,8 @@ import './proof.css'
 const size = 8
 
 export function ProofreadNames() {
-  const { project, results, pending, go, nav, current, update, notify, saveFailed } = useDesk()
+  const { project, results, pending, go, nav, current, update, notify, saveFailed, history, restore } =
+    useDesk()
   const rows = useMemo(() => nameProof(results, project.roster), [results, project.roster])
   const [initial] = useState(() => returningView(rows, nav.id, nav.proof))
   const [query, search] = useState(initial.query)
@@ -26,6 +41,12 @@ export function ProofreadNames() {
   const [filter, show] = useState<ProofFilter>(initial.filter)
   const [order, sort] = useState<ProofOrder>(initial.order)
   const [inspect, enlarge] = useState<ProofRow>()
+  const [compare, showCompare] = useState<string>()
+  const [pinned, pin] = useState(true)
+  const [activeId, setActive] = useState<string>()
+  const cursor = useRef<CheckStep | undefined>(undefined)
+  const requested = useRef<CheckBox | undefined>(undefined)
+  const undoId = useRef<string | undefined>(undefined)
   const [focus, highlight] = useState(nav.tab === 'proof' ? nav.id : undefined)
   const top = useRef<HTMLDivElement>(null)
   const active = useRef<HTMLElement>(null)
@@ -68,7 +89,72 @@ export function ProofreadNames() {
   }
   const inspectedArea = areaFor(inspect)
   const editable = useMemo(() => list.filter(editableName), [list])
-  function jump(row: ProofRow) {
+  const groups = useMemo(
+    () =>
+      repeatedGroups(
+        rows
+          .filter((r) => r.repeat)
+          .map((r) => ({ script: r.result.script, paper: r.result.paper, name: r.saved }))
+      ),
+    [rows]
+  )
+  const match = compare && rows.find((r) => r.result.script.id === compare)
+  const similar = match ? groups.get(match.key)?.filter((r) => r.script.id !== compare) : undefined
+  const suggestions = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof savedReading>>()
+    for (const {
+      result: { script, paper },
+      registered,
+    } of rows) {
+      if (script.autoName && !registered)
+        map.set(script.id, savedReading(project.nameReadings, script, paper))
+    }
+    return map
+  }, [rows, project.nameReadings])
+  const steps = useMemo(
+    () =>
+      editable.flatMap(({ result: { script: s } }) =>
+        s.autoName === 'uncertain' ? reviewSteps(s.id, suggestions.get(s.id), true) : []
+      ),
+    [editable, suggestions]
+  )
+  const activeRow = visible.find((r) => r.result.script.id === activeId)
+  const activeArea = areaFor(activeRow)
+  const correction = history.peek('undo')?.proofId
+  function undoCorrection() {
+    if (!correction || saveFailed) return
+    const input = activeId && cells.current.get(activeId)
+    if (input && input.value !== input.defaultValue) {
+      tell('Save this spelling or press Escape before undoing a previous correction.')
+      input.focus()
+      return
+    }
+    const before = current()
+    restore('undo')
+    if (current() === before) return
+    const row = list.find((r) => r.result.script.id === correction)
+    if (grid && row) {
+      undoId.current = correction
+      jump(row)
+    }
+    tell('Previous spelling and review status restored.')
+  }
+  function nextUncertain(back = false) {
+    const ids = editable.map((r) => r.result.script.id)
+    const step = nextStepInReview(
+      back ? steps.slice().reverse() : steps,
+      back ? ids.reverse() : ids,
+      cursor.current
+    )
+    if (!step) return
+    const row = editable.find((r) => r.result.script.id === step.id)!
+    const last = activeId && cells.current.get(activeId)
+    if (last && activeRow && step.id !== activeId && !commit(activeRow, last)) return
+    if (!grid) freeze(list.map((r) => r.result.script.id))
+    jump(row, step.box)
+  }
+  function jump(row: ProofRow, box?: CheckBox) {
+    requested.current = box
     const i = list.indexOf(row)
     turn(Math.floor(i / size))
     focusCell(row.result.script.id)
@@ -76,22 +162,48 @@ export function ProofreadNames() {
   useEffect(() => {
     if (!target) return
     const input = cells.current.get(target)
-    input?.focus({ preventScroll: true })
-    input?.select()
-    input?.scrollIntoView({ block: 'nearest' })
+    const row = list.find((r) => r.result.script.id === target)
+    if (input && row) {
+      const box = requested.current ?? reviewSteps(target, suggestions.get(target))[0]?.box ?? -1
+      requested.current = undefined
+      if (undoId.current === target) {
+        input.value = input.defaultValue = row.saved
+        undoId.current = undefined
+      }
+      input.focus({ preventScroll: true })
+      cursor.current = { id: target, box }
+      setActive(target)
+      selectBox(input, suggestions.get(target), box)
+      input.scrollIntoView({ block: 'center' })
+    }
     focusCell(undefined)
   }, [target, position])
-  function commit(row: ProofRow, input: HTMLInputElement, blur = false) {
-    if (input.value === input.defaultValue) return true
+  function commit(row: ProofRow, input: HTMLInputElement, blur = false, accept = false) {
+    const checked = accept && row.result.script.autoName === 'uncertain'
+    if (input.value === input.defaultValue && !checked) return true
     try {
       if (saveFailed) throw new Error('Retry the local save before changing names.')
       const script = row.result.script
       const scripts = amendName(current(), script, input.value)
       const value = input.value.trim().replace(/\s+/gu, ' ')
-      if (value !== row.saved) {
-        update({ scripts }, 'Corrected name on ' + script.source + ', page ' + script.page + '.')
+      if (value !== row.saved || checked) {
+        update(
+          { scripts },
+          proofPrefix +
+            (checked && value === row.saved ? 'Checked name on ' : 'Corrected name on ') +
+            script.source +
+            ', page ' +
+            script.page +
+            '.',
+          value !== row.saved
+        )
         if (current().scripts !== scripts) throw new Error('The script changed. Check the latest spelling.')
-        tell('Updated page ' + script.page + ' · ' + script.source)
+        tell(
+          (checked && value === row.saved ? 'Checked page ' : 'Updated page ') +
+            script.page +
+            ' · ' +
+            script.source
+        )
       }
       input.value = input.defaultValue = value
       return true
@@ -120,6 +232,15 @@ export function ProofreadNames() {
   function move(by: number) {
     highlight(undefined)
     turn(position + by)
+    cursor.current = undefined
+    if (grid) {
+      const start = (position + by) * size
+      const next = list.slice(start, start + size).find(editableName)
+      if (next) {
+        jump(next)
+        return
+      }
+    }
     top.current?.scrollIntoView({ block: 'start' })
   }
   function pager() {
@@ -156,7 +277,26 @@ export function ProofreadNames() {
     )
   }
   return (
-    <div className="card name-proof" ref={top}>
+    <div
+      className="card name-proof"
+      ref={top}
+      onKeyDown={(e) => {
+        if (
+          e.key === 'F8' &&
+          !e.nativeEvent.isComposing &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          !inspect &&
+          !match &&
+          steps.length &&
+          !saveFailed
+        ) {
+          e.preventDefault()
+          if (!e.repeat) nextUncertain()
+        }
+      }}
+    >
       <div className="card-top split wrap">
         <h2>Check names before printing</h2>
         <div className="actions wrap">
@@ -165,6 +305,8 @@ export function ProofreadNames() {
               className="btn small primary"
               onClick={() => {
                 freeze(undefined)
+                setActive(undefined)
+                cursor.current = undefined
                 tell('')
                 first()
               }}
@@ -191,15 +333,13 @@ export function ProofreadNames() {
       <div className="proof-tools stack tight">
         <p>
           {grid
-            ? 'Enter or Tab saves and advances. Hold Shift to go back. Escape cancels the current change. Leaving a cell saves its spelling.'
+            ? 'Enter confirms the whole name. Tab saves edits. Shift goes back. ↑ and ↓ visit uncertain boxes. Escape cancels typing.'
             : 'Choose Edit names to correct spellings beside the scans. Use Review for linked names and contact details.'}{' '}
           {pending > 0 && 'Only scored scripts appear here.'}{' '}
           {project.confirmed && 'Editing a script will reopen the results.'}
         </p>
         {grid ? (
-          <small role="status">
-            {message || 'Order fixed while editing · ' + editable.length + ' editable names'}
-          </small>
+          <small role="status">{'Order fixed while editing · ' + editable.length + ' editable names'}</small>
         ) : (
           <div className="actions wrap">
             <SearchBox
@@ -270,6 +410,76 @@ export function ProofreadNames() {
           </small>
         )}
       </div>
+      {(grid || steps.length > 0 || correction) && (
+        <div className={'proof-station' + (grid && pinned ? ' is-pinned' : '')}>
+          <div className="split wrap">
+            <div className="stack tight">
+              <b aria-live="polite">
+                {steps.length ? remainingChecks(steps) : 'No uncertain spellings in this list'}
+              </b>
+              {grid && activeRow && (
+                <small className="truncate">
+                  {activeRow.result.paper.code} · {activeRow.result.script.source} · Page{' '}
+                  {activeRow.result.script.page}
+                </small>
+              )}
+            </div>
+            <div className="actions wrap">
+              {grid && (
+                <button
+                  className="btn small"
+                  type="button"
+                  aria-pressed={pinned}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pin(!pinned)}
+                >
+                  {pinned ? 'Unpin scan' : 'Pin scan'}
+                </button>
+              )}
+              {(grid || correction) && (
+                <button
+                  type="button"
+                  className="btn small"
+                  onMouseDown={(e) => e.preventDefault()}
+                  disabled={!correction || saveFailed}
+                  aria-keyshortcuts="Control+z"
+                  onClick={undoCorrection}
+                >
+                  Undo last correction <kbd>Ctrl Z</kbd>
+                </button>
+              )}
+              {!!steps.length && (
+                <button
+                  type="button"
+                  disabled={saveFailed}
+                  className="btn small"
+                  onMouseDown={(e) => e.preventDefault()}
+                  aria-keyshortcuts="ArrowDown F8"
+                  title="Down goes to the next uncertain box. Up goes back."
+                  onClick={() => nextUncertain()}
+                >
+                  Next uncertain box <kbd>↓</kbd>
+                </button>
+              )}
+            </div>
+          </div>
+          {grid && pinned && activeArea && activeRow && !activeRow.result.script.manual && (
+            <button
+              type="button"
+              className="proof-pin-image"
+              aria-label="Enlarge pinned handwriting"
+              onClick={() => enlarge(activeRow)}
+            >
+              <Crop
+                key={activeRow.result.script.id}
+                image={activeRow.result.script.image}
+                area={activeArea}
+              />
+            </button>
+          )}
+          {grid && !!message && <small role="status">{message}</small>}
+        </div>
+      )}
       {!visible.length && (
         <div className="empty">
           <h3>{!rows.length ? 'No scored scripts yet' : 'No names match these filters'}</h3>
@@ -301,6 +511,11 @@ export function ProofreadNames() {
           different,
         } = row
         const area = areaFor(row)
+        const proposal = suggestions.get(script.id)
+        const partChoices = boxChoices(proposal, true)
+        const alternate = proposal
+          ? nameOptions(proposal.readings, true).find((v) => v.toUpperCase() !== saved.toUpperCase())
+          : undefined
         const identity = student + ', ' + paper.code + ', ' + script.source + ', page ' + script.page
         const selected = focus === script.id
         const awards = [certificate?.label, ...invites.map((i) => i.label)].filter(Boolean).join(' · ')
@@ -336,10 +551,48 @@ export function ProofreadNames() {
                   maxLength={100}
                   autoComplete="off"
                   spellCheck={false}
-                  onFocus={(e) => e.currentTarget.select()}
+                  onFocus={(e) => {
+                    setActive(script.id)
+                    const box = reviewSteps(script.id, proposal)[0]?.box ?? -1
+                    cursor.current = { id: script.id, box }
+                    if (e.currentTarget.value === saved) selectDoubtful(e.currentTarget, proposal)
+                  }}
                   onBlur={(e) => commit(row, e.currentTarget, true)}
                   onKeyDown={(e) => {
-                    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
+                    if (e.nativeEvent.isComposing) return
+                    if (
+                      (e.ctrlKey || e.metaKey) &&
+                      !e.altKey &&
+                      !e.shiftKey &&
+                      e.key.toLowerCase() === 'z' &&
+                      correction &&
+                      !saveFailed &&
+                      e.currentTarget.value === e.currentTarget.defaultValue
+                    ) {
+                      // Native undo belongs to the field while a spelling is being typed.
+                      e.preventDefault()
+                      if (!e.repeat) undoCorrection()
+                      return
+                    }
+                    if (
+                      !e.altKey &&
+                      !e.ctrlKey &&
+                      !e.metaKey &&
+                      !e.shiftKey &&
+                      steps.length &&
+                      !saveFailed &&
+                      (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+                    ) {
+                      e.preventDefault()
+                      if (!e.repeat) nextUncertain(e.key === 'ArrowUp')
+                      return
+                    }
+                    if (e.altKey && e.key === '2' && !e.shiftKey && !e.ctrlKey && !e.metaKey && alternate) {
+                      e.preventDefault()
+                      if (!e.repeat && e.currentTarget.value === saved) e.currentTarget.value = alternate
+                      return
+                    }
+                    if (e.altKey || e.ctrlKey || e.metaKey) return
                     const input = e.currentTarget
                     if (e.key === 'Escape') {
                       e.preventDefault()
@@ -356,7 +609,7 @@ export function ProofreadNames() {
                       e.preventDefault()
                       return
                     }
-                    if (!commit(row, input)) {
+                    if (!commit(row, input, false, e.key === 'Enter')) {
                       e.preventDefault()
                       return
                     }
@@ -376,6 +629,44 @@ export function ProofreadNames() {
               ) : (
                 <strong>{student}</strong>
               )}
+              {repeat && (
+                <CompareButton
+                  count={groups.get(row.key)?.length ?? 2}
+                  onClick={() => showCompare(script.id)}
+                />
+              )}
+              {script.autoName === 'uncertain' && partChoices && (
+                <div className="row gap8 wrap proof-hints">
+                  {partChoices.map(
+                    (part, i) =>
+                      part.reason && (
+                        <small key={i} className="gold" title={part.reason}>
+                          Check {boxLabels[i].toLowerCase()}
+                        </small>
+                      )
+                  )}
+                </div>
+              )}
+              {alternate &&
+                (grid && editableName(row) ? (
+                  <button
+                    type="button"
+                    className="link proof-alternative"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const input = cells.current.get(script.id)
+                      if (input && input.value === saved) {
+                        input.focus()
+                        input.value = alternate
+                        input.select()
+                      }
+                    }}
+                  >
+                    Use “{alternate}” <kbd>Alt 2</kbd>
+                  </button>
+                ) : (
+                  <small>Alternative · {alternate}</small>
+                ))}
               {(different || (!saved && registered)) && (
                 <small className="gold">Register shows {registered}</small>
               )}
@@ -438,6 +729,16 @@ export function ProofreadNames() {
           {pager()}
         </div>
       )}
+      {match && similar?.length ? (
+        <CompareNames
+          left={{ script: match.result.script, paper: match.result.paper, name: match.saved }}
+          others={similar}
+          close={() => {
+            showCompare(undefined)
+            if (grid && activeRow) jump(activeRow, cursor.current?.box)
+          }}
+        />
+      ) : null}
       {inspect && (
         <ScanInspector
           script={inspect.result.script}

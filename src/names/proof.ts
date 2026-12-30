@@ -8,7 +8,7 @@ export type ProofOrder = 'name' | 'source' | 'paper'
 // Preserve letters and accents. For a second look, group variants that
 // differ only by case, spacing, hyphens, apostrophes or full stops.
 // This check never changes a name, code, score or eligibility decision.
-function keyFor(value: string) {
+export function repeatKey(value: string) {
   return value
     .normalize('NFC')
     .toLowerCase()
@@ -43,7 +43,7 @@ export function nameProof(results: Result[], roster?: RosterEntry[]) {
     const recorded = (field && script.fields[field.id]?.trim()) || ''
     const saved = recorded || snapshot
     const different = !!(saved && registered && spelling(saved) !== spelling(registered))
-    const key = keyFor(saved)
+    const key = repeatKey(saved)
     if (key) count.set(key, (count.get(key) || 0) + 1)
     return [
       {

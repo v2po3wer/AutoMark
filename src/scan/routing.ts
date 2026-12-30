@@ -1,4 +1,4 @@
-import type { Paper } from '../core/types'
+import type { Field, Paper } from '../core/types'
 import { geometry } from '../sheets/geometry'
 import { STRIP } from './layout'
 
@@ -18,6 +18,18 @@ const TEST_VERSION = 2
 export type TestPattern = 'A' | 'B'
 export type Route = { paperTag: number; studentCode: string; scannerTest?: TestPattern }
 
+export function divided(field: Field) {
+  return field.kind === 'text' && field.role === 'name' && !!field.splitName
+}
+
+/** One-line sheets have their original 1.x/2.x code. A known register
+ * name is printed verbatim, without guessing the boundary within it. */
+export function singleLine(paper: Paper): Paper {
+  return paper.fields.some(divided)
+    ? { ...paper, fields: paper.fields.map((f) => (divided(f) ? { ...f, splitName: false } : f)) }
+    : paper
+}
+
 export function paperTag(paper: Paper): number {
   const physical = geometry(paper)
   const descriptor = JSON.stringify([
@@ -26,7 +38,13 @@ export function paperTag(paper: Paper): number {
     paper.code,
     paper.questions.length,
     paper.options,
-    paper.fields.map((f) => [f.id, f.label, f.kind, f.kind === 'choice' ? f.options : []]),
+    paper.fields.map((f) => [
+      f.id,
+      f.label,
+      f.kind,
+      f.kind === 'choice' ? f.options : [],
+      ...(divided(f) ? ['split-v1'] : []),
+    ]),
     ...(physical ? [physical] : []),
   ])
   let value = 0x811c9dc5

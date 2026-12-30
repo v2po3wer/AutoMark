@@ -50,8 +50,8 @@ export async function makeClassic(tokens: unknown, load = session) {
 
 export async function makeSpecialist() {
   const net = await session('names.onnx')
-  return async (strip: Strip, second: boolean) => {
-    const { data, width } = specialistInput(strip, second)
+  return async (strip: Strip, second: boolean, component = false, wider = false) => {
+    const { data, width } = specialistInput(strip, second, component, wider)
     const result = await net.run({ ink: new Tensor('float32', data, [1, 1, 24, width]) })
     return specialistOutput(result.logits.data as Float32Array)
   }

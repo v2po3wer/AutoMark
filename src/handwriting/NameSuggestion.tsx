@@ -3,13 +3,13 @@ import { ListFilter, LoaderCircle, ScanText } from 'lucide-react'
 import type { Script, Paper } from '../core/types'
 import { compareSpellings } from './compare'
 import { nameOptions } from './capitalise'
-import { NameReader, type Model, type Reading, type ReadingCache } from './reader'
+import { NameReader, defaultReader, type Settings, type Reading, type ReadingCache } from './reader'
 
 /** One reader belongs to the open name-entry dialog. Closing the dialog
  * releases its worker. Imported suggestions live only for this project. Changing casing only changes presentation. */
 export function useHandwriting(auto: boolean, resetQueue: () => void, cache?: ReadingCache) {
   const [reader] = useState(() => new NameReader(cache))
-  const [settings, setSettings] = useState({ enabled: auto, model: 'enhanced' as Model, multiple: true })
+  const [settings, setSettings] = useState({ enabled: auto, ...defaultReader })
   const [smart, setSmart] = useState(true)
   useEffect(() => () => reader.clear(), [reader])
   function configure(change: Partial<typeof settings>) {
@@ -61,7 +61,7 @@ export function NameSuggestion({
       complete = true
       if (stale || !result) return
       show(result)
-      if (batch) onResult(script.id, result)
+      onResult(script.id, result)
     }
     reader
       .read(script, paper, { model, multiple }, update)
@@ -114,8 +114,9 @@ export function NameSuggestion({
                 aria-label="Reader"
                 className="input compact"
                 value={model}
-                onChange={(e) => configure({ model: e.target.value as Model })}
+                onChange={(e) => configure({ model: e.target.value as Settings['model'] })}
               >
+                <option value="adaptive">Adaptive</option>
                 <option value="enhanced">Enhanced</option>
                 <option value="fast">Fast</option>
                 <option value="classic">Classic (1.3)</option>
@@ -124,11 +125,13 @@ export function NameSuggestion({
             <small className="grow">
               {batch
                 ? 'Changing reader or passes clears the queue.'
-                : model === 'fast'
-                  ? 'Compact reader for block capitals.'
-                  : model === 'classic'
-                    ? 'Original reader for mixed case and accents.'
-                    : 'Compares the name models with Classic.'}
+                : model === 'adaptive'
+                  ? 'Extra checks for doubtful boxes. Full lines use Enhanced.'
+                  : model === 'fast'
+                    ? 'Compact reader for block capitals.'
+                    : model === 'classic'
+                      ? 'Original reader for mixed case and accents.'
+                      : 'Compares the name models with Classic.'}
             </small>
             <button
               type="button"
@@ -160,40 +163,44 @@ export function NameSuggestion({
                 ) : result?.incomplete && !result.error && result.flag !== 'Check incomplete' ? (
                   <span className="pill neutral">Some checks unavailable</span>
                 ) : null}
-                {suggestions.map((name, i) => (
-                  <button
-                    key={name}
-                    type="button"
-                    className="link"
-                    data-reading={i + 1}
-                    data-suggestion={name}
-                    aria-label={(i ? 'Another option' : 'Use') + ' “' + name + '”'}
-                    aria-keyshortcuts={i ? 'Alt+2' : 'Enter'}
-                    title={
-                      i
-                        ? 'Alt+2 copies this alternative into the empty name field'
-                        : 'Click to copy, or press Enter in the empty name field to accept and advance'
-                    }
-                    onClick={() => onChoose(name)}
-                  >
-                    <span>
-                      {i ? 'Another option' : 'Use'} “
-                      {comparison
-                        ? comparison[i].map((part, k) =>
-                            part.different ? <mark key={k}>{part.text}</mark> : part.text
-                          )
-                        : name}
-                      ”
-                    </span>
-                    <kbd aria-hidden="true">{i ? 'Alt 2' : 'Enter'}</kbd>
-                  </button>
-                ))}
+                {result?.parts && (
+                  <small>Compare both boxes with the scan. Use Tab to move between them.</small>
+                )}
+                {!result?.parts &&
+                  suggestions.map((name, i) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className="link"
+                      data-reading={i + 1}
+                      data-suggestion={name}
+                      aria-label={(i ? 'Another option' : 'Use') + ' “' + name + '”'}
+                      aria-keyshortcuts={i ? 'Alt+2' : 'Enter'}
+                      title={
+                        i
+                          ? 'Alt+2 copies this alternative into the empty name field'
+                          : 'Click to copy, or press Enter in the empty name field to accept and advance'
+                      }
+                      onClick={() => onChoose(name)}
+                    >
+                      <span>
+                        {i ? 'Another option' : 'Use'} “
+                        {comparison
+                          ? comparison[i].map((part, k) =>
+                              part.different ? <mark key={k}>{part.text}</mark> : part.text
+                            )
+                          : name}
+                        ”
+                      </span>
+                      <kbd aria-hidden="true">{i ? 'Alt 2' : 'Enter'}</kbd>
+                    </button>
+                  ))}
                 {!result || result.pending ? (
                   <small className="row gap8">
                     <LoaderCircle className="spin" size={15} />
                     {result ? 'Checking again…' : 'Reading locally… You can keep typing.'}
                   </small>
-                ) : suggestions.length ? (
+                ) : result.parts ? null : suggestions.length ? (
                   <small>
                     {result.error && 'Second pass unavailable. '}
                     {comparison && <span>Differences highlighted. </span>}

@@ -4,7 +4,7 @@ import type { Paper, Project, Question } from '../src/core/types'
 import { checkPreset, packPreset, unpackPreset, packProject, unpackProject } from '../src/core/archive'
 import { createProject, customPreset, newPaper, newQuestion } from '../src/data/presets'
 import { BODY, BOTTOM, MARGIN, PAGE, freeSpace, plan, layout } from '../src/scan/layout'
-import { paperTag } from '../src/scan/routing'
+import { paperTag, singleLine } from '../src/scan/routing'
 import { sheetDesignSchema, templateSchema, type SheetDesign } from '../src/sheets/design'
 import { change, editItem, moveTo, place, zones, protectedZone, type Part } from '../src/sheets/edit'
 import { inOrder, pageFrame } from '../src/sheets/geometry'
@@ -51,7 +51,9 @@ function move(p: Paper, key: Part, x: number, y: number, keyboard = false) {
 }
 
 test('classic 1.4 coordinates and routing survive cosmetic changes, key fixes and a new paper size', () => {
-  const p = { ...newPaper(), id: 'deterministic-code' }
+  const modern = { ...newPaper(), id: 'deterministic-code' }
+  const p = singleLine(modern)
+  assert.notEqual(paperTag(p), paperTag(modern))
   const ref = plan(p)
   assert.equal(paperTag(p), 2178709942)
   assert.equal(ref.answers[0].y, 275)

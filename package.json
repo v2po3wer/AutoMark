@@ -1,7 +1,7 @@
 {
   "name": "automark-community",
   "productName": "AutoMark Community",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "private": true,
   "description": "Offline multiple-choice, integer and written marking with linked rounds",
   "type": "module",

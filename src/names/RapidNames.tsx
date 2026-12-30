@@ -16,6 +16,21 @@ import {
 import { NameSuggestion, useHandwriting } from '../handwriting/NameSuggestion'
 import { ScanInspector } from '../review/ScanInspector'
 import type { Reading } from '../handwriting/reader'
+import { savedReading } from '../handwriting/saved'
+import {
+  boxChoices,
+  boxLabels,
+  reviewFocus,
+  type Pair,
+  reviewSteps,
+  nextStepInReview,
+  remainingChecks,
+  type CheckBox,
+} from './boxReview'
+import { repeatedGroups } from './groups'
+import { CompareButton, CompareNames } from './CompareNames'
+import { repeatKey } from './proof'
+import { nameOptions } from '../handwriting/capitalise'
 import { PreReadDialog, ReadingSidebar, type ReviewQueue } from './ReadingReview'
 import { firstUnchecked, readingOrder, reviewResults, type ReadingFilter } from './readingQueue'
 import { layout } from '../scan/layout'
@@ -44,11 +59,22 @@ export function RapidNames({
     () => nameQueue(project),
     [project.scripts, project.preset, project.roster, project.retiredCodes]
   )
-  const [session, start] = useState<{ ids: string[]; read: boolean; mode?: StartMode }>()
+  const ready = useMemo(() => {
+    const saved = new Map<string, Reading>()
+    if (!inbox || !project.nameReadings) return saved
+    const papers = new Map(project.preset.papers.map((p) => [p.id, p]))
+    for (const s of queue) {
+      const r = savedReading(project.nameReadings, s, papers.get(s.paperId)!)
+      if (r) saved.set(s.id, r)
+    }
+    return saved
+  }, [queue, project.nameReadings, project.preset, inbox])
+  const [session, start] = useState<{ ids: string[]; read: boolean; mode?: StartMode; saved?: Readings }>()
   const batchAction =
     inbox && (['undo', 'redo'] as const).find((dir) => history.peek(dir)?.label.startsWith(batchPrefix))
   const accepted = inbox ? project.scripts.filter((s) => s.autoName && s.status !== 'excluded') : []
   const scored = accepted.filter((s) => s.status !== 'pending')
+  const doubtful = scored.filter((s) => s.autoName === 'uncertain').length
   if (!queue.length && !session && !accepted.length && !batchAction) return null
   const open = (read: boolean, mode?: StartMode) => {
     if (disabled) return
@@ -91,7 +117,7 @@ export function RapidNames({
                 <h3>
                   {queue.length} {queue.length === 1 ? 'handwritten name' : 'handwritten names'} to read
                 </h3>
-                <small>Offline · Enhanced · Two passes</small>
+                <small>Offline · Adaptive reader</small>
               </div>
               <div className="actions wrap">
                 <button className="btn primary" disabled={disabled} onClick={() => open(true, 'all')}>
@@ -100,6 +126,18 @@ export function RapidNames({
                 <button className="btn" disabled={disabled} onClick={() => open(true, 'confident')}>
                   Accept confident readings
                 </button>
+                {!!ready.size && (
+                  <button
+                    className="btn"
+                    disabled={disabled}
+                    onClick={() => {
+                      imports.stopNames()
+                      start({ ids: [...ready.keys()], read: true, saved: ready })
+                    }}
+                  >
+                    Review saved suggestions ({ready.size})
+                  </button>
+                )}
                 <button className="btn" disabled={disabled} onClick={() => open(true, 'review')}>
                   Review all
                 </button>
@@ -113,6 +151,21 @@ export function RapidNames({
           )}
           {(!!accepted.length || batchAction) && (
             <div className="actions wrap">
+              {!!doubtful && (
+                <button
+                  className="btn"
+                  onClick={() =>
+                    go('awards', undefined, 'proof', {
+                      filter: 'uncertain',
+                      order: 'source',
+                      paper: '',
+                      query: '',
+                    })
+                  }
+                >
+                  Check uncertain names ({doubtful})
+                </button>
+              )}
               {!!scored.length && (
                 <button
                   className="btn"
@@ -148,6 +201,7 @@ export function RapidNames({
       {!shortcut && !inbox && !!queue.length && buttons}
       {session && (
         <NameSession
+          savedReadings={session.saved}
           mode={session.mode}
           ids={session.ids}
           auto={session.read}
@@ -160,11 +214,13 @@ export function RapidNames({
 
 function NameSession({
   ids,
+  savedReadings,
   auto,
   close,
   mode,
 }: {
   mode?: StartMode
+  savedReadings?: Readings
   ids: string[]
   auto: boolean
   close: () => void
@@ -179,9 +235,27 @@ function NameSession({
     left: number
     label: string
   }>()
-  const [queue, setQueue] = useState<ReviewQueue>()
-  const session = useHandwriting(auto, () => setQueue(undefined), useImports().nameCache)
+  const [queue, setQueue] = useState<ReviewQueue | undefined>(() =>
+    savedReadings ? { results: savedReadings, filter: 'all', extra: true } : undefined
+  )
+  const [individual, observed] = useState<{ id: string; result: Reading }>()
+  const [parts, editParts] = useState<Pair>()
+  const [single, setSingle] = useState(false)
+  const [compare, showCompare] = useState(false)
+  const [pinned, pin] = useState(true)
+  const boxFocus = useRef<CheckBox>(-1)
+  const toFocus = useRef<{ id: string; box: CheckBox } | undefined>(undefined)
+  const surname = useRef<HTMLInputElement>(null)
+  const session = useHandwriting(
+    auto,
+    () => {
+      setQueue(undefined)
+      observed(undefined)
+    },
+    useImports().nameCache
+  )
   const onResult = useCallback((id: string, result: Reading) => {
+    observed({ id, result })
     setQueue((old) => old && { ...old, results: new Map(old.results).set(id, result) })
   }, [])
   const lastVisited = useRef(0)
@@ -211,19 +285,66 @@ function NameSession({
   const list = order[filter]
   const index = list.indexOf(pos)
   const current = pages[pos]
-  const text = draft ?? current?.saved ?? ''
-  const edited = text.trim() !== (current?.saved || '')
+  const result =
+    visible?.results.get(current?.script.id) ??
+    (individual?.id === current?.script.id ? individual?.result : undefined)
+  const separate = !!current && !current.saved && !single && draft === undefined && session.settings.enabled
+  const boxes = separate ? boxChoices(result, session.smart) : undefined
+  const values: Pair = parts ?? [boxes?.[0].options[0] ?? '', boxes?.[1].options[0] ?? '']
+  const paired = !!boxes || !!parts
+  const text = paired ? values.map((v) => v.trim()).join(' ') : (draft ?? current?.saved ?? '')
+  const edited = paired ? !!parts : text.trim() !== (current?.saved || '')
+  const selected = paired ? reviewFocus(result) : 0
   useDirty(edited)
+  const groups = useMemo(() => {
+    const paperById = new Map(project.preset.papers.map((p) => [p.id, p]))
+    return repeatedGroups(
+      project.scripts.flatMap((script) => {
+        const paper = paperById.get(script.paperId)
+        const field = paper && nameField(paper)
+        if (
+          !paper ||
+          !field ||
+          script.review?.hold ||
+          script.issues.some((i) => i.kind === 'registration' || i.kind === 'paper')
+        )
+          return []
+        const name = script.fields[field.id]?.trim() || script.registerName
+        const suggestion = visible?.results.get(script.id)
+        const value = name || (suggestion && nameOptions(suggestion.readings, session.smart)[0])
+        return value ? [{ script, paper, name: value, proposed: !name }] : []
+      })
+    )
+  }, [project.preset, project.scripts, visible, session.smart])
+  const steps = useMemo(
+    () =>
+      !visible
+        ? []
+        : list.flatMap((i) => {
+            const row = pages[i]
+            if (row.saved) return []
+            const r = visible.results.get(row.script.id)
+            if (!r) return []
+            const guess = r.readings[0] ?? ''
+            const repeated = !!guess && (groups.get(repeatKey(guess))?.length ?? 0) > 1
+            return reviewSteps(row.script.id, r, repeated)
+          }),
+    [list, visible, groups, pages]
+  )
   const tally = list.filter((i) => pages[i].saved).length
   const remaining = list.length - tally
   useEffect(() => {
-    if (leave === undefined) {
-      input.current?.focus()
+    if (leave === undefined && !compare && !inspecting) {
+      const step = toFocus.current
+      const slot = step && step.id === current?.script.id ? step.box : selected
+      toFocus.current = undefined
+      const active = paired && (parts ? boxFocus.current === 1 : slot === 1) ? surname.current : input.current
+      active?.focus()
       // Returning from “Keep editing” or changing filters on the same
       // sheet must not make the next keystroke replace a typed correction.
-      if (draft === undefined) input.current?.select()
+      if (draft === undefined && !parts) active?.select()
     }
-  }, [pos, leave, preparing, filter])
+  }, [pos, leave, preparing, filter, paired, selected, summary, compare, inspecting])
 
   function changeFilter(view: ReadingFilter) {
     if (view !== filter) setQueue((old) => old && { ...old, filter: view })
@@ -234,6 +355,9 @@ function NameSession({
     changeFilter(view)
     ask(undefined)
     setDraft(undefined)
+    editParts(undefined)
+    observed(undefined)
+    setSingle(false)
     confirm(false)
     setPos(to)
   }
@@ -254,6 +378,7 @@ function NameSession({
     move(firstUnchecked(pages, order) ?? order[0])
   }
   function applyBatch(readings: Readings, choice: BatchMode) {
+    session.reader.flush()
     const p = live()
     if (p.scripts !== project.scripts || p.preset !== project.preset || p.roster !== project.roster) {
       close()
@@ -281,7 +406,7 @@ function NameSession({
         session={session}
         pages={pages}
         previous={queue?.results}
-        strict={queue?.extra}
+        strict={queue?.extra ?? true}
         startMode={initial}
         close={close}
         review={review}
@@ -406,23 +531,52 @@ function NameSession({
 
   const { script, paper, field, saved } = current
   const area = layout(paper).fields[field.id]
-  const duplicate = edited && sameName(project.scripts, script, field.id, text)
-  const valid = !!text.trim() && text.trim().length <= 100 && (!duplicate || confirmed)
+  const duplicate = (edited || paired) && sameName(project.scripts, script, field.id, text)
+  const candidate = text.trim() || (result && nameOptions(result.readings, session.smart)[0]) || ''
+  const comparisons = groups.get(repeatKey(candidate))?.filter((r) => r.script.id !== script.id) ?? []
+  const valid =
+    !!text.trim() &&
+    text.trim().length <= 100 &&
+    (!paired || values.every((v) => !!v.trim())) &&
+    (!duplicate || confirmed)
   const choices = paper.fields.filter((f) => f.kind === 'choice' && script.fields[f.id])
   const otherIssues = script.issues.some((i) => !resolvedByName(script, field, i))
   const following = queue ? firstUnchecked(pages, list.slice(index + 1)) : list[index + 1]
   const next = following ?? pages.length
   const last = following === undefined
 
+  function nextUncertain(back = false) {
+    const indices = list.map((i) => pages[i].script.id)
+    const step = nextStepInReview(
+      back ? steps.slice().reverse() : steps,
+      back ? indices.reverse() : indices,
+      { id: script.id, box: paired ? boxFocus.current : -1 }
+    )
+    if (!step) return
+    if (step.id !== script.id) {
+      toFocus.current = step
+      return guard(pages.findIndex((row) => row.script.id === step.id))
+    }
+    const next = paired && step.box === 1 ? surname.current : input.current
+    next?.focus()
+    next?.select()
+  }
+
   function edit(value: string) {
     confirm(false)
     setDraft(value)
+  }
+  function editBox(i: number, value: string) {
+    const next: Pair = [...values]
+    next[i] = value
+    confirm(false)
+    editParts(next)
   }
   function save() {
     // Only an untouched empty field can accept a suggestion. The first
     // displayed spelling is the one the operator saw when pressing Enter.
     const suggested =
-      !text && draft === undefined
+      !paired && !text && draft === undefined
         ? options.current?.querySelector<HTMLButtonElement>('[data-reading="1"]')?.dataset.suggestion
         : undefined
     if (suggested && sameName(project.scripts, script, field.id, suggested)) {
@@ -430,7 +584,8 @@ function NameSession({
       return
     }
     if (!valid && !suggested) return
-    if (edited || suggested) {
+    if (edited || suggested || paired) {
+      session.reader.flush()
       const entered = recordName(project, script, paper, suggested || text)
       update(
         { scripts: project.scripts.map((s) => (s.id === script.id ? entered : s)) },
@@ -474,7 +629,29 @@ function NameSession({
           </div>
         }
       >
-        <div className={queue ? 'reading-grid' : undefined}>
+        <div
+          className={queue ? 'reading-grid' : undefined}
+          onKeyDown={(e) => {
+            const arrow =
+              e.target instanceof HTMLInputElement &&
+              e.target.type === 'text' &&
+              (e.key === 'ArrowDown' || e.key === 'ArrowUp')
+            if (
+              (e.key === 'F8' || arrow) &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing &&
+              !e.ctrlKey &&
+              !e.metaKey &&
+              !e.altKey &&
+              steps.length &&
+              !compare &&
+              !inspecting
+            ) {
+              e.preventDefault()
+              if (!e.repeat) nextUncertain(e.key === 'ArrowUp')
+            }
+          }}
+        >
           {visible && (
             <ReadingSidebar
               pages={pages}
@@ -501,7 +678,26 @@ function NameSession({
                 <div style={{ width: (tally / list.length) * 100 + '%' }} />
               </div>
             </div>
-            <div className="rapid-preview">
+            {visible && (
+              <div className="split wrap rapid-remaining">
+                <small aria-live="polite">
+                  {steps.length ? remainingChecks(steps) : 'No uncertain spellings in this list'}
+                </small>
+                {!!steps.length && (
+                  <button
+                    className="link"
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    aria-keyshortcuts="ArrowDown F8"
+                    title="Down goes to the next uncertain box. Up goes back."
+                    onClick={() => nextUncertain()}
+                  >
+                    Next uncertain box <kbd>↓</kbd>
+                  </button>
+                )}
+              </div>
+            )}
+            <div className={'rapid-preview' + (pinned ? ' pin-writing' : '')}>
               <div className="row gap8 rapid-source">
                 <span className="pill neutral">{paper.code}</span>
                 <FileText size={15} className="muted" />
@@ -510,6 +706,15 @@ function NameSession({
                 </span>
                 {script.studentCode && <b>Code #{script.studentCode}</b>}
                 <b>Page {script.page}</b>
+                <button
+                  className="link"
+                  type="button"
+                  aria-pressed={pinned}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pin(!pinned)}
+                >
+                  {pinned ? 'Unpin scan' : 'Pin scan'}
+                </button>
                 <button
                   type="button"
                   className="link"
@@ -572,44 +777,161 @@ function NameSession({
                 }}
               />
             </div>
-            <Labeled
-              label="Pupil name"
-              extra="rapid-entry"
-              hint={
-                otherIssues
-                  ? 'The name will be saved. Other checks stay in Review.'
-                  : 'Saving confirms the name and approves this script if all other checks pass.'
-              }
-            >
-              <input
-                ref={input}
-                className="input"
-                placeholder="Type the name as written"
-                value={text}
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={100}
-                onChange={(e) => edit(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing) return
-                  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === '2') {
-                    // Copy only into an empty field. Never overwrite staff typing or save a suggestion.
-                    e.preventDefault()
-                    if (!text && !e.repeat)
-                      options.current
-                        ?.querySelector<HTMLButtonElement>('[data-reading="' + e.key + '"]')
-                        ?.click()
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault()
-                    if (!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) save()
-                  } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-                    e.preventDefault()
-                    if (!e.repeat && (e.key === 'ArrowRight' || index > 0))
-                      guard(e.key === 'ArrowRight' ? next : list[index - 1])
-                  }
-                }}
-              />
-            </Labeled>
+            {paired ? (
+              <div className="stack tight">
+                <div className="box-review">
+                  {boxLabels.map((label, i) => {
+                    const box = boxes?.[i]
+                    const reason = box?.reason
+                    const element = i === 0 ? input : surname
+                    const alternative = box?.options[1]
+                    return (
+                      <div key={label} className={'box-editor' + (reason ? ' needs-check' : '')}>
+                        <label className="stack tight">
+                          <span className="split wrap">
+                            <b>{label}</b>
+                            <small>{reason || (box ? 'Clear' : 'Edited')}</small>
+                          </span>
+                          <input
+                            className="input"
+                            ref={element}
+                            aria-label={label}
+                            value={values[i]}
+                            placeholder={'Type ' + label.toLowerCase()}
+                            autoComplete="off"
+                            spellCheck={false}
+                            maxLength={100}
+                            onFocus={() => {
+                              boxFocus.current = i as 0 | 1
+                            }}
+                            onChange={(e) => editBox(i, e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey) return
+                              if (
+                                e.key === 'Tab' &&
+                                !e.altKey &&
+                                ((i === 0 && !e.shiftKey) || (i === 1 && e.shiftKey))
+                              ) {
+                                e.preventDefault()
+                                const next = i === 0 ? surname.current : input.current
+                                next?.focus()
+                                next?.select()
+                                return
+                              }
+                              if (e.shiftKey) return
+                              if (!e.altKey && e.key === 'Enter') {
+                                e.preventDefault()
+                                if (!e.repeat) {
+                                  if (!values[0].trim()) input.current?.focus()
+                                  else if (!values[1].trim()) surname.current?.focus()
+                                  else save()
+                                }
+                              } else if (
+                                e.altKey &&
+                                e.key === '2' &&
+                                alternative &&
+                                values[i] === box?.options[0]
+                              ) {
+                                e.preventDefault()
+                                if (!e.repeat) editBox(i, alternative)
+                              } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                                e.preventDefault()
+                                if (!e.repeat && (e.key === 'ArrowRight' || index > 0))
+                                  guard(e.key === 'ArrowRight' ? next : list[index - 1])
+                              }
+                            }}
+                          />
+                        </label>
+                        {box?.options
+                          .filter((v) => v !== values[i])
+                          .map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              className="link"
+                              onClick={() => {
+                                editBox(i, v)
+                                element.current?.focus()
+                              }}
+                            >
+                              Use “{v}”{' '}
+                              {v === alternative && values[i] === box.options[0] && <kbd>Alt 2</kbd>}
+                            </button>
+                          ))}
+                      </div>
+                    )
+                  })}
+                </div>
+                <div className="split wrap">
+                  <small>
+                    {text.trim().length > 100
+                      ? 'Use up to 100 characters in total.'
+                      : otherIssues
+                        ? 'Other checks stay in Review.'
+                        : 'Enter saves both boxes and advances.'}
+                  </small>
+                  <button
+                    className="link"
+                    type="button"
+                    onClick={() => {
+                      editParts(undefined)
+                      setSingle(true)
+                      edit(text.trim())
+                    }}
+                  >
+                    Edit as one name
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <Labeled
+                label="Pupil name"
+                extra="rapid-entry"
+                hint={
+                  otherIssues
+                    ? 'The name will be saved. Other checks stay in Review.'
+                    : 'Saving confirms the name and approves this script if all other checks pass.'
+                }
+              >
+                <input
+                  ref={input}
+                  className="input"
+                  placeholder="Type the name as written"
+                  value={text}
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={100}
+                  onChange={(e) => edit(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return
+                    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === '2') {
+                      // Copy only into an empty field. Never overwrite staff typing or save a suggestion.
+                      e.preventDefault()
+                      if (!text && !e.repeat)
+                        options.current
+                          ?.querySelector<HTMLButtonElement>('[data-reading="' + e.key + '"]')
+                          ?.click()
+                    } else if (e.key === 'Enter') {
+                      e.preventDefault()
+                      if (!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) save()
+                    } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                      e.preventDefault()
+                      if (!e.repeat && (e.key === 'ArrowRight' || index > 0))
+                        guard(e.key === 'ArrowRight' ? next : list[index - 1])
+                    }
+                  }}
+                />
+              </Labeled>
+            )}
+            {!!comparisons.length && (
+              <div className="row gap8 wrap">
+                <CompareButton count={comparisons.length + 1} onClick={() => showCompare(true)} />
+                <small>
+                  Similar spelling on{' '}
+                  {comparisons.length === 1 ? 'another sheet' : comparisons.length + ' other sheets'}.
+                </small>
+              </div>
+            )}
             {duplicate && (
               <NoticeBox type="warn">
                 This name also appears on {duplicate.source}, page {duplicate.page}.
@@ -620,13 +942,26 @@ function NameSession({
               </NoticeBox>
             )}
             <small className="rapid-keys">
-              <kbd>Enter</kbd> Accept first or save typed name &nbsp; · &nbsp;
+              <kbd>Enter</kbd> {paired ? 'Save both boxes' : 'Accept first or save typed name'} &nbsp; ·
+              &nbsp;
+              {!!steps.length && (
+                <>
+                  <kbd>↑</kbd> <kbd>↓</kbd> Check boxes &nbsp; · &nbsp;
+                </>
+              )}
               <kbd>Alt</kbd> <kbd>←</kbd> Previous &nbsp; · &nbsp; <kbd>Alt</kbd> <kbd>→</kbd> Skip &nbsp; ·
               &nbsp; <kbd>Esc</kbd> Close
             </small>
           </div>
         </div>
       </Modal>
+      {compare && comparisons.length > 0 && (
+        <CompareNames
+          left={{ script, paper, name: candidate, proposed: !saved }}
+          others={comparisons}
+          close={() => showCompare(false)}
+        />
+      )}
       {inspecting && (
         <ScanInspector
           script={script}
@@ -635,7 +970,6 @@ function NameSession({
           detail
           close={() => {
             inspect(false)
-            requestAnimationFrame(() => input.current?.focus())
           }}
         />
       )}

@@ -9,6 +9,7 @@ export const nameField = (): Field => ({
   id: 'name',
   label: 'Name',
   role: 'name',
+  splitName: true,
   kind: 'text',
   required: true,
   options: [],

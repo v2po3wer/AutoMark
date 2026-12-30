@@ -1,6 +1,7 @@
 import type { Issue, Paper, Question } from '../core/types'
 import { PAGE, plan, type Bubble, type FieldRow } from './layout'
-import { paperTag, type TestPattern } from './routing'
+import { inside, nameBoxes } from './nameBoxes'
+import { divided, paperTag, singleLine, type TestPattern } from './routing'
 import { register, type Pixels } from './registration'
 import { alignRow, grey, type Circle } from './alignment'
 import { inkTick, shapeProbe } from './shape'
@@ -10,6 +11,7 @@ import type { OpticalEvidence } from './evidence'
 export type ScanRead = {
   paperId: string
   studentCode: string
+  nameLayout?: 'single' | 'split'
   scannerTest?: TestPattern | 'conflict'
   answers: string[]
   fields: Record<string, string>
@@ -197,19 +199,24 @@ function letters(row: ReadRow) {
   }
 }
 function hasWriting(pixels: Pixels, row: FieldRow, black: number) {
-  const xx = pixels.width / PAGE.width,
-    yy = pixels.height / PAGE.height
-  const top = (row.y + 1) * yy,
-    bottom = (row.y + row.h / 2 + 8.8) * yy
-  const left = (row.x + row.labelWidth) * xx,
-    right = (row.x + row.w) * xx
-  let count = 0
-  for (let x = left; x < right; x += 2) {
-    const paper = Math.max(grey(pixels, x, top), grey(pixels, x, bottom - 1))
-    const threshold = paper - Math.max(14, 0.38 * (paper - black))
-    for (let y = top; y < bottom; y += 2) if (grey(pixels, x, y) < threshold && ++count > 8) return true
-  }
-  return false
+  const regions = divided(row.field)
+    ? nameBoxes(row).map(inside)
+    : [{ x: row.x + row.labelWidth, y: row.y + 1, w: row.w - row.labelWidth, h: row.h / 2 + 7.8 }]
+  return regions.some((region) => {
+    const xx = pixels.width / PAGE.width,
+      yy = pixels.height / PAGE.height
+    const top = region.y * yy,
+      bottom = (region.y + region.h) * yy
+    const left = region.x * xx,
+      right = (region.x + region.w) * xx
+    let count = 0
+    for (let x = left; x < right; x += 2) {
+      const paper = Math.max(grey(pixels, x, top), grey(pixels, x, bottom - 1))
+      const threshold = paper - Math.max(14, 0.38 * (paper - black))
+      for (let y = top; y < bottom; y += 2) if (grey(pixels, x, y) < threshold && ++count > 8) return true
+    }
+    return false
+  })
 }
 
 /** Read one rasterised page. Registration failure must stay visible: a
@@ -262,7 +269,15 @@ export function readSheet(
     return result
   }
   const { upright, route, black } = scan
-  const matches = route ? papers.filter((p) => paperTag(p) === route.paperTag) : []
+  // The only permitted legacy variation is the single name line. Require the
+  // entire legacy layout code to match. Never infer a layout from the ink.
+  const matches = route
+    ? papers.filter(
+        (p) =>
+          paperTag(p) === route.paperTag ||
+          (p.fields.some(divided) && paperTag(singleLine(p)) === route.paperTag)
+      )
+    : []
   const paper = forced ?? (matches.length === 1 ? matches[0] : undefined)
   if (scan.conflict) issue('paper', 'The two paper codes disagree. Check this page against the original.')
   else if (!route) issue('paper', 'The paper code is unreadable. Check the paper and candidate.')
@@ -278,7 +293,10 @@ export function readSheet(
   if (matches.length === 1 && matches[0].id === paper.id && route) result.studentCode = route.studentCode
   if (scan.resolution < 65)
     issue('quality', 'This page is low resolution. Check the shading against the original.')
-  const view = plan(paper)
+  const printed =
+    route && route.paperTag !== paperTag(paper) && matches.includes(paper) ? singleLine(paper) : paper
+  if (paper.fields.some(divided)) result.nameLayout = printed === paper ? 'split' : 'single'
+  const view = plan(printed)
   const { inspect, clarity } = readers(upright, black, sensitivity)
   const evidence: OpticalEvidence = {
     answers: [],

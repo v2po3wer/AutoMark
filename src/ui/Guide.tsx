@@ -118,17 +118,30 @@ const topics: Topic[] = [
         <>
           In Scan inbox, select <b>Read and accept all</b> for one-click entry including uncertain spellings.{' '}
           <b>Accept confident readings</b> leaves doubtful names for you. <b>Review all</b> lets you decide
-          each spelling. For reader settings select <b>Read names from sheets</b>. Enhanced compares readers.
-          Fast prioritises speed. Classic uses the earlier model. Choose <b>Rapid name entry</b> to type every
-          name yourself.
+          each spelling. For reader settings select <b>Read names from sheets</b>. Adaptive checks each name
+          box separately and spends longer on doubtful readings. On older sheets it uses Enhanced. Fast
+          prioritises speed. Classic uses the earlier model. Choose <b>Rapid name entry</b> to type every name
+          yourself.
         </>,
       ],
       [
         'Check the handwriting',
         <>
-          Use <b>Find uncertain names</b> to prioritise weak or conflicting suggestions. Compare each name
-          with its scan. Press <b>Enter</b> to accept the first suggestion or save your correction.{' '}
-          <b>Alt+2</b> copies the alternative.
+          New sheets have First name and Surname boxes. You can turn these off before printing. Use{' '}
+          <b>Review saved suggestions</b> to reopen readings without waiting for recognition. Suggestions
+          travel with the project and its backups. <b>Find uncertain names</b> prioritises doubtful readings.
+          Compare each name with its scan. Press <b>Enter</b> to accept the first suggestion or save your
+          correction. <b>Tab</b> moves between boxes. <b>Alt+2</b> copies an alternative. Use{' '}
+          <b>Edit as one name</b> for a single name or writing across the boxes.
+        </>,
+      ],
+      [
+        'Proofread faster',
+        <>
+          Open <b>Check uncertain names</b> and choose <b>Edit names</b>. The count shows names left and
+          doubtful boxes. The pinned scan follows your selection. Use <b>Compare names</b> for a side-by-side
+          check of repeated spellings. Press <b>↓</b> or <b>↑</b> to visit doubtful boxes. Enter confirms the
+          whole name. Ctrl+Z undoes typing or the last saved correction when there is no unfinished edit.
         </>,
       ],
     ],

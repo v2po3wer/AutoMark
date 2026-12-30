@@ -101,3 +101,63 @@
   padding-block: 9px;
   scroll-margin-block: 60px;
 }
+.proof-hints:empty {
+  display: none;
+}
+.proof-alternative {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.proof-station {
+  background: var(--paper);
+  border-top: 1px solid var(--border);
+  padding: 12px 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.proof-station .stack {
+  min-width: 0;
+  max-width: 100%;
+}
+.proof-station.is-pinned {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  box-shadow: 0 6px 12px #11243312;
+}
+.proof-pin-image {
+  display: block;
+  border: 1px solid var(--border);
+  background: #edf2f4;
+  border-radius: 8px;
+  padding: 4px;
+  cursor: zoom-in;
+  width: 100%;
+  min-width: 0;
+}
+.proof-pin-image .crop {
+  width: min(100%, 1080px, 136vh);
+}
+.proof-row:has(.proof-cell),
+.proof-cell {
+  scroll-margin-top: 210px;
+}
+@media (max-height: 610px) {
+  .proof-station {
+    padding: 6px 12px;
+    gap: 4px;
+  }
+  .proof-pin-image .crop {
+    width: min(100%, 98vh);
+  }
+  .proof-station.is-pinned .stack small {
+    display: none;
+  }
+}
+@media (max-height: 420px) {
+  .proof-station.is-pinned {
+    position: static;
+  }
+}

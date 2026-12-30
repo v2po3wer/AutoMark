@@ -9,10 +9,12 @@ const sources: Record<Model, Source> = { fast: 'names', enhanced: 'base', classi
 export async function readLine(
   { model, multiple }: Settings,
   read: (model: Model, second: boolean) => Promise<Prediction>,
-  onFirst?: (value: Reading) => void
+  onFirst?: (value: Reading) => void,
+  component = false
 ): Promise<Reading> {
   const evidence: Evidence[] = []
-  const engines: Model[] = model === 'enhanced' ? ['fast', 'enhanced', 'classic'] : [model]
+  const engines: Model[] =
+    model === 'enhanced' || model === 'adaptive' ? ['fast', 'enhanced', 'classic'] : [model]
   let incomplete = false,
     fallback = false
   const classic = model === 'classic'
@@ -27,7 +29,7 @@ export async function readLine(
     }
     if (!evidence.length) return { readings: [], error: true, flag: 'Reader unavailable' }
     if (!second && multiple)
-      onFirst?.(assess(evidence, { multiple, classic, fallback, incomplete, pending: true }))
+      onFirst?.(assess(evidence, { component, multiple, classic, fallback, incomplete, pending: true }))
   }
-  return assess(evidence, { multiple, classic, fallback, incomplete })
+  return assess(evidence, { component, multiple, classic, fallback, incomplete })
 }

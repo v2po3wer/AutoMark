@@ -90,7 +90,7 @@ function Templates({
       const result = templateSchema.safeParse(JSON.parse(await file.text()))
       if (!result.success)
         throw new Error(
-          'Choose an AutoMark 2.2 sheet template. Check the template version and layout settings.'
+          'Choose an AutoMark 2.3 sheet template. Check the template version and layout settings.'
         )
       use(result.data.design, result.data.instructions)
     } catch (e) {
@@ -270,6 +270,7 @@ export default function SheetDesigner() {
     const field: Field = {
       id: uid(),
       role,
+      splitName: role === 'name' || undefined,
       label,
       kind,
       required: true,

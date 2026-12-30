@@ -29,10 +29,10 @@ export function Legacy({ migrate, chooseFile }: { migrate: (id: string) => void;
         <ArchiveRestore size={16} /> Earlier projects {items?.length ? ' (' + items.length + ')' : ''}
       </button>
       {show && (
-        <Modal title="Bring earlier projects into AutoMark 2.2" width={640} onClose={() => open(false)}>
+        <Modal title="Bring earlier projects into AutoMark 2.3" width={640} onClose={() => open(false)}>
           <div className="stack">
             <p>
-              Choose an earlier project from this Windows account to make an independent copy in the 2.2
+              Choose an earlier project from this Windows account to make an independent copy in the 2.3
               library. The original stays available in the earlier application.
             </p>
             <div className="row gap8">
@@ -66,7 +66,7 @@ export function Legacy({ migrate, chooseFile }: { migrate: (id: string) => void;
                           {r.count} scripts · {dateText(r.updated)}
                         </small>
                       </span>
-                      Copy into 2.2 <ChevronRight size={16} />
+                      Copy into 2.3 <ChevronRight size={16} />
                     </button>
                   ))}
                   {!rows.length && <p>No matching projects.</p>}

@@ -1,5 +1,6 @@
 import type { Project } from '../core/types'
 
+export const proofPrefix = 'Name proofreading · '
 export type Direction = 'undo' | 'redo'
 const editable = [
   'scripts',
@@ -22,6 +23,8 @@ type RecordEntry = {
   invalidate: boolean
   design: boolean
   importing?: string
+  proofId?: string
+  reading?: NonNullable<Project['nameReadings']>[string]
 }
 const size = 20
 
@@ -47,6 +50,8 @@ export class SessionHistory {
     at: number
   ) {
     const keys = Object.keys(changes)
+    // An OCR checkpoint is metadata. It must not disturb undo or redo.
+    if (keys.length === 1 && keys[0] === 'nameReadings' && !invalidate && !message) return
     // Everything outside the allowlist is a boundary. This includes printed
     // layouts, register codes, verification, communication and follow-on rounds.
     if (!keys.length || keys.some((k) => !editable.some((key) => key === k))) {
@@ -92,7 +97,15 @@ export class SessionHistory {
       last.at = at
       return
     }
+    const proofId =
+      message?.startsWith(proofPrefix) &&
+      keys.length === 1 &&
+      changes.scripts?.length === project.scripts.length
+        ? changes.scripts.find((s, i) => s !== project.scripts[i])?.id
+        : undefined
     this.undo.push({
+      proofId,
+      reading: proofId ? project.nameReadings?.[proofId] : undefined,
       project: project.id,
       changes: copyFields(project, changes),
       invalidate,
@@ -108,7 +121,7 @@ export class SessionHistory {
   }
   peek(direction: Direction) {
     const entry = this[direction].at(-1)
-    return entry ? { label: entry.label, at: entry.at } : undefined
+    return entry ? { label: entry.label, at: entry.at, proofId: entry.proofId } : undefined
   }
   restore(project: Project, direction: Direction, at = new Date().toISOString()) {
     const entry = this[direction].at(-1)
@@ -116,14 +129,24 @@ export class SessionHistory {
     this[direction].pop()
     this[direction === 'undo' ? 'redo' : 'undo'].push({
       ...entry,
+      reading: entry.proofId ? project.nameReadings?.[entry.proofId] : undefined,
       design: false,
       importing: undefined,
       changes: copyFields(project, entry.changes),
     })
+    // A correction removes its proposal on save. Restore only that proposal
+    // on Undo so a separate background read can never be rolled back.
+    let readings = project.nameReadings
+    if (entry.proofId) {
+      readings = { ...readings }
+      if (entry.reading) readings[entry.proofId] = entry.reading
+      else delete readings[entry.proofId]
+    }
     const message = ((direction === 'undo' ? 'Undid' : 'Redid') + ' “' + entry.label + '”').slice(0, 1950)
     return {
       ...project,
       ...entry.changes,
+      ...(entry.proofId ? { nameReadings: readings } : {}),
       updated: at,
       confirmed: project.confirmed && !entry.invalidate,
       log: [...project.log, { at, message }].slice(-20000),

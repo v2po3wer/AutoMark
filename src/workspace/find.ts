@@ -61,6 +61,16 @@ const pages: [Page, string, string][] = [
     'Rules, tie-breaks, name proofreading and confirmation',
     'prizes certificates round invitations verify ranks cutoffs proofread names spellings',
   ],
+  [
+    'booklets',
+    'Scan and mark written answer booklets',
+    'proof pages examiner grading moderation comments borderline scripts',
+  ],
+  [
+    'growth',
+    'Track progress and compare results across rounds',
+    'analytics progression year groups history follow-on rounds reports',
+  ],
   ['houses', 'House scores and points', 'teams participation standings certificates'],
   [
     'designs',

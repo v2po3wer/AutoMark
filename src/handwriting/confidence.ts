@@ -1,11 +1,12 @@
 import type { Prediction } from '../../desktop/decoder.mjs'
-import { cleanSuggestion } from './prepare'
+import { cleanPart, cleanSuggestion } from './prepare'
 import type { Reading } from './reader'
 
 export type Source = 'small' | 'base' | 'names'
 export type Evidence = Prediction & { source: Source }
 export type Checks = {
   multiple: boolean
+  component?: boolean
   classic?: boolean
   fallback?: boolean
   incomplete?: boolean
@@ -38,7 +39,7 @@ export function assess(reads: Evidence[], checks: Checks): Reading {
   const options = new Map<string, Choice>()
   const original: string[] = []
   for (const p of reads) {
-    const text = cleanSuggestion(p.text)
+    const text = checks.component ? cleanPart(p.text) : cleanSuggestion(p.text)
     if (!text || ![p.min, p.mean].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)) continue
     // Do not surface arbitrary words from a general line reader when the
     // pixels give very little support. Classic keeps the original behaviour.

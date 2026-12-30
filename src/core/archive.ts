@@ -20,7 +20,8 @@ import { dataUrlBytes, toBase64, validEmail } from './io'
 import { designsSchema } from '../print/design'
 import { countedDuplicate } from './integrity'
 import { layout } from '../scan/layout'
-import { paperTag } from '../scan/routing'
+import { divided, paperTag, singleLine } from '../scan/routing'
+import { savedReadingSchema, pruneReadings } from '../handwriting/saved'
 import { rankProject } from './scoring'
 import { validResponse, validKey } from './response'
 import { verificationAdvice } from '../verification/advice'
@@ -53,6 +54,7 @@ const field = z
     role: z.enum(['name', 'email', 'other']),
     required: z.boolean(),
     blockCapitals: z.boolean().optional(),
+    splitName: z.boolean().optional(),
   })
   .refine(
     (f) => f.kind === 'text' || (f.role === 'other' && distinct(f.options) && f.options.length >= 2),
@@ -195,9 +197,11 @@ export const presetSchema = z
     const routes = new Set<number>()
     for (const [index, paper] of p.papers.entries()) {
       try {
-        const route = paperTag(paper)
-        if (routes.has(route)) throw new Error('Two paper codes are indistinguishable. Change one code.')
-        routes.add(route)
+        for (const candidate of paper.fields.some(divided) ? [paper, singleLine(paper)] : [paper]) {
+          const route = paperTag(candidate)
+          if (routes.has(route)) throw new Error('Two paper codes are indistinguishable. Change one code.')
+          routes.add(route)
+        }
         layout(paper)
       } catch (error) {
         ctx.addIssue({
@@ -235,8 +239,9 @@ const issue = z.object({
   fieldId: id.optional(),
 })
 const script = z.object({
+  nameLayout: z.enum(['single', 'split']).optional(),
   optical: opticalSchema.optional(),
-  autoName: z.enum(['clear','uncertain']).optional(),
+  autoName: z.enum(['clear', 'uncertain']).optional(),
   review: reviewStateSchema.optional(),
   scanMatch: scanMatchSchema.optional(),
   manual: z.boolean().optional(),
@@ -266,9 +271,13 @@ const script = z.object({
 })
 const manifest = z.object({
   format: z.literal('AutoMark'),
-  version: z.union([z.literal(1), z.literal(2), z.literal(3),z.literal(4)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   kind: z.literal('project'),
   project: z.object({
+    nameReadings: z
+      .record(id, savedReadingSchema)
+      .refine((rows) => Object.keys(rows).length <= 20000)
+      .optional(),
     imports: importLedgerSchema.optional(),
     learning: learningSchema.optional(),
     bookletScans: scansSchema.optional(),
@@ -306,7 +315,7 @@ const manifest = z.object({
 const presetFormat = z.object({
   format: z.literal('AutoMark'),
   kind: z.literal('preset'),
-  version: z.union([z.literal(1), z.literal(2), z.literal(3),z.literal(4)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   preset: presetSchema,
 })
 function explained(err: z.ZodError) {
@@ -328,7 +337,16 @@ function parse(bytes: Uint8Array) {
 }
 export function packPreset(preset: Preset) {
   const raw = strToU8(
-    JSON.stringify({ format: 'AutoMark', kind: 'preset', version: 2, preset: checkPreset(preset) }, null, 2)
+    JSON.stringify(
+      {
+        format: 'AutoMark',
+        kind: 'preset',
+        version: preset.papers.some((p) => p.fields.some(divided)) ? 5 : 2,
+        preset: checkPreset(preset),
+      },
+      null,
+      2
+    )
   )
   if (raw.length > manifestMax) throw new Error('Use smaller artwork to keep your preset below 128 MB.')
   return raw
@@ -385,7 +403,14 @@ function parseManifest(raw: unknown) {
   for (const s of p.scripts) {
     if (
       s.manual &&
-      (s.ink || s.optical || s.fingerprint || s.scanMatch || s.writtenFields || s.rawAnswers || s.rawFields)
+      (s.nameLayout ||
+        s.ink ||
+        s.optical ||
+        s.fingerprint ||
+        s.scanMatch ||
+        s.writtenFields ||
+        s.rawAnswers ||
+        s.rawFields)
     )
       throw new Error('A manually entered record contains scan data.')
     if (s.absent && (!s.manual || s.status !== 'excluded' || s.answers.some(Boolean)))
@@ -445,10 +470,15 @@ export function checkCompactProject(project: unknown) {
   return parseManifest({ format: 'AutoMark', version: 2, kind: 'project', project })
 }
 export function packProject(project: Project) {
+  project = pruneReadings(project)
   const payload = {
     format: 'AutoMark',
     version:
-      project.learning || project.bookletScans || project.progression?.rounds.some((r) => r.proof) ? 4 : 2,
+      project.nameReadings || project.preset.papers.some((p) => p.fields.some(divided))
+        ? 5
+        : project.learning || project.bookletScans || project.progression?.rounds.some((r) => r.proof)
+          ? 4
+          : 2,
     kind: 'project',
     project: checkCompactProject(compact(project)),
   }

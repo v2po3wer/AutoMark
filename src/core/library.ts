@@ -21,7 +21,7 @@ import type { CompactProject } from '../recovery/timeline'
 /** 2.0 owns a separate database so opening it cannot change a 1.4 library.
  * Each edition substitutes its own pair of names at source level. */
 export const legacyDbName = 'automark-community-library'
-export const libraryDbName = 'automark-community-library-v22'
+export const libraryDbName = 'automark-community-library-v23'
 export interface Recent {
   id: string
   name: string
@@ -145,16 +145,23 @@ async function legacy(name = legacyDbName): Promise<IDBDatabase | undefined> {
   })
 }
 export async function listLegacy(): Promise<Recent[]> {
+  const last = await legacy(legacyDbName + '-v22')
   const prior = await legacy(legacyDbName + '-v21')
   const newer = await legacy(legacyDbName + '-v2')
   try {
     const items = newer ? await recentRows(newer) : []
     return [
-      ...(prior ? (await recentRows(prior)).map(r=>({...r,id:'2.1/'+r.id,name:r.name+' (2.1)'})):[]),
+      ...(last
+        ? (await recentRows(last)).map((r) => ({ ...r, id: '2.2/' + r.id, name: r.name + ' (2.2)' }))
+        : []),
+      ...(prior
+        ? (await recentRows(prior)).map((r) => ({ ...r, id: '2.1/' + r.id, name: r.name + ' (2.1)' }))
+        : []),
       ...items.map((r) => ({ ...r, id: '2.0/' + r.id, name: r.name + ' (2.0)' })),
       ...(await listFirst()),
     ]
   } finally {
+    last?.close()
     prior?.close()
     newer?.close()
   }
@@ -169,8 +176,10 @@ async function listFirst(): Promise<Recent[]> {
   }
 }
 export async function readLegacy(id: string): Promise<Project> {
-  if (id.startsWith('2.0/')||id.startsWith('2.1/')) {
-    const old = required(await legacy(legacyDbName + (id.startsWith('2.1/')?'-v21':'-v2')))
+  if (id.startsWith('2.0/') || id.startsWith('2.1/') || id.startsWith('2.2/')) {
+    const old = required(
+      await legacy(legacyDbName + (id.startsWith('2.2/') ? '-v22' : id.startsWith('2.1/') ? '-v21' : '-v2'))
+    )
     try {
       return await loadSaved(old, id.slice(4))
     } finally {

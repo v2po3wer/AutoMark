@@ -444,7 +444,11 @@ export function Inspector({
               </fieldset>
             )}
             <fieldset className="sd-controls stack tight" disabled={fieldsLocked}>
-              <Labeled label="Printed label">
+              <Labeled
+                label={
+                  field.role === 'name' && field.splitName ? 'Label for pre-filled names' : 'Printed label'
+                }
+              >
                 <input
                   className="input"
                   maxLength={54}
@@ -457,7 +461,12 @@ export function Inspector({
                   <select
                     className="input"
                     value={field.role}
-                    onChange={(e) => patchField({ role: e.target.value as Field['role'] })}
+                    onChange={(e) =>
+                      patchField({
+                        role: e.target.value as Field['role'],
+                        splitName: e.target.value === 'name' || undefined,
+                      })
+                    }
                   >
                     <option value="name">Name</option>
                     <option value="email">Email</option>
@@ -486,6 +495,17 @@ export function Inspector({
                 <Trash2 /> Remove field
               </button>
             </fieldset>
+            {field.kind === 'text' && field.role === 'name' && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  disabled={fieldsLocked}
+                  checked={!!field.splitName}
+                  onChange={(e) => patchField({ splitName: e.target.checked })}
+                />
+                Separate First name and Surname boxes
+              </label>
+            )}
             {field.kind === 'text' && field.role === 'name' && (
               <label className="check">
                 <input

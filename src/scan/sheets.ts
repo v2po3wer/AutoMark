@@ -19,7 +19,8 @@ import {
   type PagePlan,
   type AnswerRow,
 } from './layout'
-import { encode, type TestPattern } from './routing'
+import { nameBoxes } from './nameBoxes'
+import { encode, divided, singleLine, type TestPattern } from './routing'
 
 export type SheetCopy = {
   paper: Paper
@@ -116,6 +117,20 @@ function fields(sheet: Sheet, view: PagePlan, paper: Paper) {
   })
   for (const { x, y, w, field, labelWidth, bubbles, optionsWidth } of view.fields) {
     const mid = y + view.fieldHeight / 2
+    if (divided(field)) {
+      for (const box of nameBoxes({ x, y, w, h: view.fieldHeight })) {
+        sheet.text(box.title, box.labelX, mid + 4, { ...strong, size: 12, width: box.labelWidth - 6 })
+        const { x: left, y: top, w: width, h: height } = box
+        const right = left + width,
+          bottom = top + height
+        const rule = '#81878B'
+        sheet.line(left, top, right, top, rule, 0.6)
+        sheet.line(right, top, right, bottom, rule, 0.6)
+        sheet.line(left, bottom, right, bottom, rule, 0.6)
+        sheet.line(left, top, left, bottom, rule, 0.6)
+      }
+      continue
+    }
     sheet.text(field.label, x, mid + 4, { ...strong, size: 12.4, width: labelWidth - 7 })
     if (field.kind === 'text') {
       const underline = mid + Math.min(11, view.fieldHeight / 2 - 0.8)
@@ -525,8 +540,15 @@ export async function makeSheets(preset: Preset, copies: SheetCopy[]): Promise<U
   const job = await PrintJob.create(preset)
   job.pdf.setTitle([preset.name, preset.season, 'Answer sheets'].filter(Boolean).join(' '))
   const pages = new Map<Paper, { template: PDFEmbeddedPage; view: PagePlan }>()
+  const personalised = new Map<Paper, Paper>()
   for (const copy of copies) {
-    const { paper, student } = copy
+    const { student } = copy
+    let paper = copy.paper
+    if (student?.name.trim() && paper.fields.some(divided)) {
+      // Preserve the registered spelling, including mononyms and multi-part names.
+      if (!personalised.has(paper)) personalised.set(paper, singleLine(paper))
+      paper = personalised.get(paper)!
+    }
     if (student?.paperId && student.paperId !== paper.id)
       throw new Error('The student and answer sheet belong to different papers.')
     let base = pages.get(paper)

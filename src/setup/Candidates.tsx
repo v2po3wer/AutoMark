@@ -204,6 +204,21 @@ export function Candidates({ draft, paper, change }: StepProps) {
                       ? 'Email address'
                       : 'Written response'}
               </span>
+              {field.role === 'name' && field.kind === 'text' && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    disabled={locked}
+                    checked={!!field.splitName}
+                    onChange={(e) =>
+                      setFields(
+                        paper.fields.map((f) => (f === field ? { ...f, splitName: e.target.checked } : f))
+                      )
+                    }
+                  />
+                  Separate First name and Surname boxes on blank sheets
+                </label>
+              )}
               {field.kind === 'choice' && <small>{field.options.join(' · ')}</small>}
             </div>
             <div className="row gap8">

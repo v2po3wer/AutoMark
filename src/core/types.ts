@@ -8,6 +8,8 @@ export type Field = {
   role: 'name' | 'email' | 'other'
   /** Print a prompt above blank name lines unless explicitly disabled. */
   blockCapitals?: boolean
+  /** Blank sheets use two independent boxes. Omitted on existing one-line presets. */
+  splitName?: boolean
 }
 export type Question = {
   voided?: 'drop' | 'credit'
@@ -88,6 +90,8 @@ export type RosterEntry = {
   fields: Record<string, string>
 }
 export type Script = {
+  /** Layout actually detected on this scan, including older printed copies. */
+  nameLayout?: 'single' | 'split'
   optical?: import('../scan/evidence').OpticalEvidence
   autoName?: 'clear' | 'uncertain'
   review?: import('../review/decisions').ReviewState
@@ -136,6 +140,8 @@ export type Result = {
   tieNotes?: string[]
 }
 export type Project = {
+  /** Offline OCR proposals are separate from accepted identities and grades. */
+  nameReadings?: import('../handwriting/saved').StoredReadings
   learning?: import('../learning/schema').Learning
   bookletScans?: { id: string; pages: string[] }[]
   imports?: import('../imports/ledger').ImportLedger

@@ -1,3 +1,6 @@
+import type { Script } from '../core/types'
+import { divided } from '../scan/routing'
+import { inside, nameBoxes } from '../scan/nameBoxes'
 import { PAGE, type FieldRow } from '../scan/layout'
 import { readStrip } from './strip'
 
@@ -43,4 +46,28 @@ export function fieldViews(
       ? full
       : classic
   return { classic, specialist }
+}
+
+export function nameRegions(
+  row: FieldRow,
+  script: Pick<Script, 'nameLayout'>,
+  width: number,
+  height: number
+) {
+  if (!divided(row.field) || script.nameLayout === 'single') return [nameRegion(row, width, height)]
+  const sx = width / PAGE.width,
+    sy = height / PAGE.height
+  return nameBoxes(row).map((box) => {
+    const inner = inside(box)
+    const left = Math.round(inner.x * sx),
+      top = Math.round(inner.y * sy)
+    const bottom = Math.floor((box.y + box.h - 0.8) * sy)
+    return {
+      left,
+      top,
+      width: Math.round((inner.x + inner.w) * sx) - left,
+      height: bottom - top,
+      classicHeight: Math.floor((inner.y + inner.h) * sy) - top,
+    }
+  })
 }

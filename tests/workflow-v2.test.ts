@@ -88,11 +88,11 @@ test('Version 1 archives and presets can be loaded, unknown versions and orphan 
   const p = createProject(customPreset())
   const z = unzipSync(packProject(p))
   const m = JSON.parse(strFromU8(z['manifest.json']))
-  assert.equal(m.version, 2)
+  assert.equal(m.version, 5)
   const make = (version: number) =>
     zipSync({ ...z, 'manifest.json': strToU8(JSON.stringify({ ...m, version })) })
   assert.equal(unpackProject(make(1)).name, p.name)
-  assert.throws(() => unpackProject(make(3)))
+  assert.throws(() => unpackProject(make(99)))
   const preset = JSON.parse(strFromU8(packPreset(p.preset)))
   assert.deepEqual(unpackPreset(strToU8(JSON.stringify({ ...preset, version: 1 }))), preset.preset)
   assert.throws(() =>

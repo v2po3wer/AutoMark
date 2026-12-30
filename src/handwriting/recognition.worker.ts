@@ -1,5 +1,6 @@
 import type { Prediction, ReaderModel } from '../../desktop/decoder.mjs'
 import { makeReader, makeSpecialist } from './inference'
+import { adaptivePart, combine, wordGap, type Infer } from './parts'
 import { readLine } from './pipeline'
 import type { NativeReply, Reading, Request } from './reader'
 import { frameStrip } from './strip'
@@ -45,25 +46,31 @@ async function recognise(req: Request, model: ReaderModel, pixels: Float32Array)
 }
 
 async function run(req: Request) {
-  const { id, image, model, multiple } = req
+  const { id, areas, model, multiple } = req
   const send = (result: Reading) => self.postMessage({ id, result })
-  const strips = fieldViews(image, req.classicHeight)
-  if (!strips) return send({ readings: [], flag: 'No clear handwriting' })
-  send(
-    await readLine(
-      { model, multiple },
-      async (which, second) => {
-        const strip = which === 'classic' ? strips.classic : strips.specialist
-        if (which === 'fast') {
-          const read = await (specialist ??= makeSpecialist())
-          return read(strip, second)
-        }
-        const pixels = which === 'enhanced' ? baseInput(strip, !second) : prepare(strip, second)
-        return recognise(req, which, pixels)
-      },
-      send
-    )
-  )
+  const component = areas.length === 2
+  async function recogniseArea(index: number): Promise<Reading> {
+    const { image, classicHeight } = areas[index]
+    const strips = fieldViews(image, classicHeight)
+    if (!strips) return { readings: [], flag: 'No clear handwriting' }
+    const gap = component && wordGap(strips.specialist)
+    const infer: Infer = async (which, second, frame = 'normal') => {
+      const strip = which === 'classic' ? strips.classic : strips.specialist
+      const tight = component && (model === 'adaptive' ? frame !== 'line' : !gap)
+      if (which === 'fast') {
+        const read = await (specialist ??= makeSpecialist())
+        return read(strip, second, tight, frame === 'wider')
+      }
+      const pixels =
+        which === 'enhanced' ? baseInput(strip, !second, tight, frame === 'wider') : prepare(strip, second)
+      return recognise(req, which, pixels)
+    }
+    if (component && model === 'adaptive') return adaptivePart(infer, multiple, gap)
+    return readLine({ model, multiple }, infer, component ? undefined : send, component)
+  }
+  // The native bridge is serial. Do not overwrite its outstanding request.
+  const first = await recogniseArea(0)
+  send(component ? combine(first, await recogniseArea(1)) : first)
 }
 
 // NameReader serialises jobs and terminates the worker when cancelled.

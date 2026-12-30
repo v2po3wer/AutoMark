@@ -1,5 +1,5 @@
 import type { Paper, Project, Script } from '../core/types'
-import { NameReader, type Reading, type ReadingCache } from '../handwriting/reader'
+import { NameReader, defaultReader, type Reading, type ReadingCache } from '../handwriting/reader'
 import { nameQueue } from './entry'
 import { nameOptions } from '../handwriting/capitalise'
 
@@ -8,11 +8,10 @@ export type NameProgress = {
   done: number
   state: 'reading' | 'complete' | 'failed' | 'stopped'
 }
-const settings = { model: 'enhanced', multiple: true } as const
+const settings = defaultReader
 type Job = { script: Script; paper: Paper }
 
-// One worker per import. Only committed pages are queued. A weak cache shared
-// with rapid entry is scoped to the open project and never written to disk.
+// One worker per import. Only committed pages may save project suggestions.
 export class ImportNames {
   private reader: Pick<NameReader, 'read' | 'clear'>
   private work: Job[] = []

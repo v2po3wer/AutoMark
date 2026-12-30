@@ -1,12 +1,22 @@
 // Exclude special tokens, incomplete fragments, obvious repetition, and output
 // that could not be a full name. Staff can always type any spelling themselves.
 export function cleanSuggestion(value: unknown) {
+  return cleanText(value, false)
+}
+
+/** A complete word is valid only when it came from one labelled box. */
+export function cleanPart(value: unknown) {
+  return cleanText(value, true)
+}
+
+function cleanText(value: unknown, part: boolean) {
   if (typeof value !== 'string') return ''
   const name = value.normalize().trim().replace(/ +/g, ' ')
   if (
     name.length > 100 ||
-    !/^[\p{L}][\p{L}\p{M}.’' -]+$/u.test(name) ||
-    !/ [\p{L}]/u.test(name) ||
+    !/^[\p{L}][\p{L}\p{M}.’' -]*$/u.test(name) ||
+    (!part && !/ [\p{L}]/u.test(name)) ||
+    (part && /[-’']$|[-’']{2}/u.test(name)) ||
     /(.)\1{4,}/u.test(name) ||
     /(\b.+?)\1\1/i.test(name)
   )

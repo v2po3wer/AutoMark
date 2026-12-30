@@ -1,3 +1,4 @@
+import { pruneReadings } from '../handwriting/saved'
 import { provision } from '../learning/matching'
 import { fixedRoundProblem } from '../rounds/fixed'
 import { StaffReport } from '../analysis/StaffReport'
@@ -347,7 +348,7 @@ export function App() {
   )
   const persist = useCallback(
     (p: Project) => {
-      p = provision(p)
+      p = provision(pruneReadings(p))
       latest.current = p
       setProject(p)
       status('saving')
@@ -417,7 +418,8 @@ export function App() {
   function restore(direction: Direction) {
     const p = latest.current
     const nameBatch = nav.page === 'scan' && history.peek(direction)?.label.startsWith(batchPrefix)
-    if (!p || (nav.page !== 'overview' && !nameBatch) || modified || busy || !switching()) return
+    const proof = nav.page === 'awards' && !!history.peek(direction)?.proofId
+    if (!p || (nav.page !== 'overview' && !nameBatch && !proof) || modified || busy || !switching()) return
     const next = history.restore(p, direction)
     if (!next) return
     try {
@@ -541,7 +543,7 @@ export function App() {
         updated: now,
         log: [
           ...p.log,
-          { at: now, message: 'Copied from the earlier local library into AutoMark 2.2.' },
+          { at: now, message: 'Copied from the earlier local library into AutoMark 2.3.' },
         ].slice(-20000),
       })
     })

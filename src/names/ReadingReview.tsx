@@ -85,6 +85,7 @@ export function PreReadDialog({
       controller.signal,
       previous
     ).then((status) => {
+      reader.flush()
       if (!controller.signal.aborted) finish(status)
     })
     return () => {
@@ -104,6 +105,7 @@ export function PreReadDialog({
   function cancel() {
     stop.current?.abort()
     reader.cancel()
+    reader.flush()
     finish('stopped')
   }
 
@@ -214,7 +216,7 @@ export function PreReadDialog({
               'Cancel before the batch finishes to leave names unchanged.'
             : status === 'complete'
               ? 'Accept all includes uncertain spellings. Confident readings exclude flagged, borderline or repeated names. Review all lets you check each scan yourself.'
-              : 'No names have been changed. Closing the queue clears suggestions.'}
+              : 'Names stay unchanged. Completed suggestions are saved in this project.'}
         </p>
       </div>
     </Modal>

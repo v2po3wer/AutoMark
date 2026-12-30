@@ -1,3 +1,5 @@
+import { savedReading } from '../handwriting/saved'
+import { nameOptions } from '../handwriting/capitalise'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -160,6 +162,17 @@ function Editor({
   const excluded = source.status === 'excluded'
   const outdated = excluded && !matchesPaper(s, assigned)
   const paper = outdated ? undefined : assigned
+  const proposed =
+    paper &&
+    !blind &&
+    !excluded &&
+    !s.review?.hold &&
+    !s.email &&
+    !s.registerName &&
+    !project.roster.some((r) => r.code === s.studentCode) &&
+    !project.retiredCodes?.includes(s.studentCode)
+      ? savedReading(project.nameReadings, s, paper)
+      : undefined
   const prompts = useMemo(() => {
     const items = [...reviewIssues(s, paper && nameField(paper))]
     if (s.status !== 'pending') {
@@ -306,7 +319,13 @@ function Editor({
       const v = f.role === 'name' ? r.name : f.role === 'email' ? r.email : r.fields[f.id]
       if (v || f.role === 'email') details[f.id] = v || ''
     }
-    change({ autoName: undefined, studentCode: r.code, registerName: r.name, email: r.email, fields: details })
+    change({
+      autoName: undefined,
+      studentCode: r.code,
+      registerName: r.name,
+      email: r.email,
+      fields: details,
+    })
     matching(false)
   }
   function unlink() {
@@ -639,6 +658,21 @@ function Editor({
                               </select>
                             )}
                           </Labeled>
+                          {f.role === 'name' && proposed && !s.fields[f.id] && (
+                            <div className="row gap8 wrap">
+                              {nameOptions(proposed.readings, true).map((name) => (
+                                <button
+                                  type="button"
+                                  className="link"
+                                  key={name}
+                                  onClick={() => field(f.id, name)}
+                                >
+                                  Use “{name}”
+                                </button>
+                              ))}
+                              {proposed.flag && <small className="gold">{proposed.flag}</small>}
+                            </div>
+                          )}
                         </div>
                       ))}
                       {!emailField && (

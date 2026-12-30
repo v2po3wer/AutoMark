@@ -2,15 +2,39 @@
 
 AutoMark is a free desktop application for marking competitions from scanned answer sheets. It reads multiple-choice and integer answers, supports human marking of written work and keeps projects on your computer.
 
-**[Download the Windows x64 installer](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-Community-2.2.2-Setup-x64.exe?raw=true)** · [Guide (PDF)](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-2.2.2-Guide.pdf?raw=true) · [All release files](https://github.com/v2po3wer/AutoMark/tree/main/Downloads)
+**[Download the Windows x64 installer](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-Community-2.3.0-Setup-x64.exe?raw=true)** · [Guide (PDF)](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-2.3.0-Guide.pdf?raw=true) · [Name shortcuts (PDF)](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/AutoMark-2.3-name-shortcuts.pdf?raw=true) · [All release files](https://github.com/v2po3wer/AutoMark/tree/main/Downloads)
 
 ## Start with the demo
 
-Install **AutoMark Community 2.2.2** on Windows 10 or 11 x64 and choose **Open demo**. Review the two incomplete names, check the answers and preview a [sample score report](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/Example-score-report.pdf?raw=true). The demo uses fictional pupils and disables live email. The Windows installer is unsigned.
+Install **AutoMark Community 2.3.0** on Windows 10 or 11 x64 and choose **Open demo**. Review the two incomplete names, check the answers and preview a [sample score report](https://github.com/v2po3wer/AutoMark/blob/main/Downloads/Example-score-report.pdf?raw=true). The demo uses fictional pupils and disables live email. The Windows installer is unsigned.
 
 For your own competition, use **Setup assistant** to set the scoring rules, print answer sheets and check the scanner. You can mark offline, compare follow-on rounds and produce individual reports and certificates.
 
 [Build from source](#build-and-test-the-app) · [MIT licence](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+
+## First name and surname
+
+**Print the right sheets**  New blank sheets have separate First name and Surname boxes. Use the same project to print and scan. Older single-line sheets still work with matching paper details. Pre-filled register names stay on one line. To print a single line, turn off Separate First name and Surname boxes before printing.
+
+**Write inside the boxes**  Use clear block capitals. Leave a small margin around the writing. Keep a double first name in the first box and a compound family name in the surname box. If the pupil uses one name, record it through Edit as one name. There is no need to invent a surname.
+
+**Let the reader check each part**  Adaptive is the default. It runs the small reader first, then gives harder boxes extra checks. One box may finish before the other. The original Enhanced reader handles older full lines. A clear reading can still be wrong. Check spellings against the scan before sending documents.
+
+**Accept or edit**  Read and accept all keeps the first usable full name, including doubtful readings. Accept confident readings holds doubtful names for you. Neither option fills in a missing half. To check a name yourself, compare both boxes and press Enter to save. Tab changes boxes. Alt+2 uses an available alternative.
+
+**Resume without reading again**  Completed suggestions, alternatives and check flags are kept in the project on this computer and in exported project copies. Treat them as pupil data. A changed scan or reader setting needs another read. A preset contains the competition settings only. Wait for Saved locally before closing.
+
+## Check the doubtful spellings
+
+**Review saved suggestions**  In Scan inbox choose Review saved suggestions. The sidebar lists the first guess for each sheet. Choose Flagged to concentrate on doubtful spellings. If you have already accepted the batch, choose Check uncertain names instead. That opens the scored scripts in Proofread names.
+
+**Go straight to the next box**  The count gives names left and how many individual boxes need checking in this list. One pupil may have two doubtful boxes. Full-name checks include repeated names and older answer sheets. Use Down and Up to visit doubtful boxes. F8 also moves forward. Moving on leaves an untouched spelling unconfirmed.
+
+**Read while you type**  Choose Edit names to work through the scored scripts. A larger strip stays above the list and follows the selected name. Use Unpin scan for more room. Click the scan for a closer look. Where only the surname needs checking, typing replaces just that surname.
+
+**Check namesakes**  Choose Compare names to view both scans with the source page, year, printed code and any house or group details. If there are several matches, use Compare with. Check the original scripts before excluding a duplicate in Review. Nothing is merged automatically.
+
+**Correct a mistake**  Enter confirms the whole name. Tab saves an edit and advances. Escape cancels typing. Ctrl+Z undoes typing or, with no pending edit, restores the previous spelling and review flag. Undo name batch in Scan inbox reverses a batch before the next edit. Recheck any affected reports.
 
 ## From scans to draft results
 
@@ -20,7 +44,7 @@ For your own competition, use **Setup assistant** to set the scoring rules, prin
 
 **Check the draft**  A clear batch opens Results from the inbox. Otherwise, check the batch summary and import warnings. Resolve checks opens Review. View draft results shows scored scripts only. As you resolve the remaining issues, scores and ranks update automatically.
 
-**Read ahead during ordinary imports**  Choose PDFs, images, a folder or drop scans into the inbox. The local reader prepares suggestions as pages are saved. It never accepts a name in an ordinary import. In low memory mode reading begins after scanning. Stop reading names at any time. Completed suggestions are available until you close the project.
+**Read ahead during ordinary imports**  Choose PDFs, images, a folder or drop scans into the inbox. The local reader prepares suggestions as pages are saved. It never accepts a name in an ordinary import. In low memory mode reading begins after scanning. Stop reading names at any time. Completed suggestions are saved with the project.
 
 **Correct names in a grid**  In Awards & rounds, open Proofread names. Filter the list, then choose Edit names. Compare each spelling with its scan. Enter or Tab saves and advances. Hold Shift to go back. Escape cancels the current change. Leaving a cell also saves. Done editing refreshes the order. Use full Review for register links and contact details.
 
@@ -38,7 +62,7 @@ For your own competition, use **Setup assistant** to set the scoring rules, prin
 
 ## Mark a booklet
 
-**Start on a copy**  Use Earlier projects for a 1.4, 2.0 or 2.1 library on this computer. Opening an exported project also creates a new copy. Open new project files in 2.2. Keep originals and make a protected backup before using real pupil data.
+**Start on a copy**  Use Earlier projects for a 1.4, 2.0, 2.1 or 2.2 library on this computer. Opening an exported project also creates a new copy. Use 2.3 for new project files. Keep originals and make a protected backup before using real pupil data.
 
 **Set up the round**  Use Follow-on rounds to create a written or mixed round and confirm its entrants. The booklet workflow applies to the written questions. Use the marksheet or linked scan workflow for the other items.
 
@@ -124,13 +148,13 @@ For your own competition, use **Setup assistant** to set the scoring rules, prin
 
 # AutoMark Community
 
-Mix multiple choice, integers and written questions, mark scans or enter results, and track entrants across linked rounds. AutoMark Community 2.2 can do all of this offline, with or without a register.
+Mix multiple choice, integers and written questions, mark scans or enter results, and track entrants across linked rounds. AutoMark Community 2.3 can do all of this offline, with or without a register.
 
 ![Start a new competition, open a demo or come back to a saved project.](docs/images/home.png)
 
 ### Start on Windows 10 or 11 x64
 
-- Run `AutoMark-Community-2.2.2-Setup-x64.exe`. Find **AutoMark Community 2.2** and this guide in the Start menu.
+- Run `AutoMark-Community-2.3.0-Setup-x64.exe`. Find **AutoMark Community 2.3** and this guide in the Start menu.
 
 The installer is unsigned. Ask IT for approval if Windows blocks the app. For the source package, see **Build and test the app**.
 
@@ -201,7 +225,7 @@ Use AutoMark’s own A4 sheets. Keep the original project for scanning. If the l
 
 1. In **Papers & keys → Pupil fields**, set a text field’s **Use as** option to **Name** and tick **Require a response**. Add shaded choices for house, class or team. **Add form letters** starts with A–E. Edit the choices to suit the event.
 2. Required fields prevent approval while blank. Choose **Apply changes** and check that all fields fit in the preview.
-3. Use **Overview → Blank sheets** or **Papers & keys → All sheets**. Print at actual size, one A4 page per sheet. Ask pupils to write their full name in BLOCK CAPITALS on one line and shade the appropriate choices.
+3. Use **Overview → Blank sheets** or **Papers & keys → All sheets**. Print at actual size, one A4 page per sheet. Ask pupils to write in BLOCK CAPITALS in the First name and Surname boxes, or on the single line where provided and shade the appropriate choices.
 
 ### Print personalised sheets with a register
 
@@ -232,7 +256,7 @@ In **Scan inbox**, set the sensitivity you plan to use and choose **Test scanner
 
 ## Enter names without a register
 
-Ask pupils to write their full name in BLOCK CAPITALS on one line. You can turn off this prompt under **Papers & keys → Pupil fields**. Keep **Require a response** ticked for the **Name** text field.
+Ask pupils to write in BLOCK CAPITALS in the First name and Surname boxes, or on the single line where provided. You can turn off this prompt under **Papers & keys → Pupil fields**. Keep **Require a response** ticked for the **Name** text field.
 
 ### Type each name yourself
 

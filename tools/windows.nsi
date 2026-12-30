@@ -12,16 +12,16 @@ CRCCheck on
 !include "LogicLib.nsh"
 !include "WinVer.nsh"
 !include "..\.tmp\version.nsh"
-!define MENUFOLDER "$SMPROGRAMS\AutoMark Community 2.2"
-!define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AutoMark.Community.22"
-!define OPENKEY "AutoMark.Community.22.Project"
+!define MENUFOLDER "$SMPROGRAMS\AutoMark Community 2.3"
+!define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AutoMark.Community.23"
+!define OPENKEY "AutoMark.Community.23.Project"
 !define MUI_ICON "..\desktop\icon.ico"
 !define MUI_UNICON "..\desktop\icon.ico"
-Name "AutoMark Community 2.2"
+Name "AutoMark Community 2.3"
 Caption "AutoMark Community"
 BrandingText "AutoMark Community  ${VERSION}  ·  Windows x64"
 OutFile "..\release\AutoMark-Community-Setup-x64.exe"
-InstallDir "$LOCALAPPDATA\Programs\AutoMark Community 2.2"
+InstallDir "$LOCALAPPDATA\Programs\AutoMark Community 2.3"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1033 "ProductName" "AutoMark Community"
 VIAddVersionKey /LANG=1033 "FileDescription" "AutoMark Community Windows x64 setup"
@@ -30,8 +30,8 @@ VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "AutoMark contributors"
 VIAddVersionKey /LANG=1033 "OriginalFilename" "AutoMark-Community-Setup-x64.exe"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "Install AutoMark Community 2.2"
-!define MUI_WELCOMEPAGE_TEXT "Create competitions, print answer sheets and mark scanned papers on this computer.$\r$\n$\r$\nTry the included demo or create your own papers. A pupil register is optional. Handwriting suggestions run offline.$\r$\n$\r$\nClose AutoMark Community before installing. Use a new folder for 2.2. Setup adds shortcuts to your Start menu and installs only for your Windows account."
+!define MUI_WELCOMEPAGE_TITLE "Install AutoMark Community 2.3"
+!define MUI_WELCOMEPAGE_TEXT "Create competitions, print answer sheets and mark scanned papers on this computer.$\r$\n$\r$\nTry the included demo or create your own papers. A pupil register is optional. Handwriting suggestions run offline.$\r$\n$\r$\nClose AutoMark Community before installing. Use a new folder for 2.3. Setup adds shortcuts to your Start menu and installs only for your Windows account."
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Choose a private location. Keep project backups outside this program folder."
 !insertmacro MUI_PAGE_DIRECTORY
@@ -65,7 +65,7 @@ Section "AutoMark Community"
   IfFileExists "$INSTDIR\AutoMark.exe" 0 safe
   ReadRegStr $0 HKCU "${APPKEY}" "InstallLocation"
   StrCmp $0 "$INSTDIR" safe
-  MessageBox MB_OK|MB_ICONSTOP "This folder already contains a different copy of the app. Choose an empty folder for version 2.2." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "This folder already contains a different copy of the app. Choose an empty folder for version 2.3." /SD IDOK
   SetErrorLevel 2
   Abort
   safe:
@@ -73,9 +73,9 @@ Section "AutoMark Community"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "${MENUFOLDER}"
-  CreateShortcut "${MENUFOLDER}\AutoMark Community 2.2.lnk" "$INSTDIR\AutoMark.exe"
+  CreateShortcut "${MENUFOLDER}\AutoMark Community 2.3.lnk" "$INSTDIR\AutoMark.exe"
   CreateShortcut "${MENUFOLDER}\AutoMark Community guide.lnk" "$INSTDIR\README.pdf" "" "$INSTDIR\AutoMark.exe" 0
-  WriteRegStr HKCU "${APPKEY}" "DisplayName" "AutoMark Community 2.2"
+  WriteRegStr HKCU "${APPKEY}" "DisplayName" "AutoMark Community 2.3"
   WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${APPKEY}" "Publisher" "AutoMark Community"
   WriteRegStr HKCU "${APPKEY}" "InstallLocation" "$INSTDIR"
@@ -85,8 +85,8 @@ Section "AutoMark Community"
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   ; Offer this edition in Open with without changing an existing program choice.
-  WriteRegStr HKCU "Software\Classes\${OPENKEY}" "" "AutoMark Community 2.2 project"
-  WriteRegStr HKCU "Software\Classes\${OPENKEY}" "FriendlyAppName" "AutoMark Community 2.2"
+  WriteRegStr HKCU "Software\Classes\${OPENKEY}" "" "AutoMark Community 2.3 project"
+  WriteRegStr HKCU "Software\Classes\${OPENKEY}" "FriendlyAppName" "AutoMark Community 2.3"
   WriteRegStr HKCU "Software\Classes\${OPENKEY}\DefaultIcon" "" '"$INSTDIR\AutoMark.exe",0'
   WriteRegStr HKCU "Software\Classes\${OPENKEY}\shell\open\command" "" '"$INSTDIR\AutoMark.exe" --open-project "%1"'
   WriteRegStr HKCU "Software\Classes\.amproj\OpenWithProgids" "${OPENKEY}" ""
@@ -95,7 +95,7 @@ Section "AutoMark Community"
 SectionEnd
 
 Section "Uninstall"
-  Delete "${MENUFOLDER}\AutoMark Community 2.2.lnk"
+  Delete "${MENUFOLDER}\AutoMark Community 2.3.lnk"
   Delete "${MENUFOLDER}\AutoMark Community guide.lnk"
   RMDir "${MENUFOLDER}"
   ;; Delete only the explicit files in this build's manifest. Keep user projects.

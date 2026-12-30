@@ -850,7 +850,9 @@ export function FieldsEditor({ paper, edit, locked }: EditorProps) {
             </div>
           </div>
           <div className="two">
-            <Labeled label="Printed label">
+            <Labeled
+              label={f.role === 'name' && f.splitName ? 'Label for pre-filled names' : 'Printed label'}
+            >
               <input
                 disabled={locked}
                 maxLength={54}
@@ -865,7 +867,12 @@ export function FieldsEditor({ paper, edit, locked }: EditorProps) {
                   className="input"
                   disabled={locked}
                   value={f.role}
-                  onChange={(e) => change(i, { role: e.target.value as Field['role'] })}
+                  onChange={(e) =>
+                    change(i, {
+                      role: e.target.value as Field['role'],
+                      splitName: e.target.value === 'name' || undefined,
+                    })
+                  }
                 >
                   <option value="name">Name</option>
                   <option value="email">Email</option>
@@ -894,6 +901,17 @@ export function FieldsEditor({ paper, edit, locked }: EditorProps) {
             />{' '}
             Require a response
           </label>
+          {f.kind === 'text' && f.role === 'name' && (
+            <label className="check">
+              <input
+                type="checkbox"
+                disabled={locked}
+                checked={!!f.splitName}
+                onChange={(e) => change(i, { splitName: e.target.checked })}
+              />
+              Separate First name and Surname boxes on blank sheets
+            </label>
+          )}
           {f.kind === 'text' && f.role === 'name' && (
             <label className="check">
               <input

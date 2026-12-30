@@ -44,7 +44,7 @@ export function Welcome({
         <div>
           <div className="row gap12">
             <Brand />
-            <span className="edition-number">2.2</span>
+            <span className="edition-number">2.3</span>
           </div>
           <div className="row gap12">
             <span className="save-label">
@@ -167,7 +167,7 @@ export function Welcome({
         </div>
         <footer>
           <span>
-            {edition.brand} &nbsp;·&nbsp; {window.desktop?.version || '2.2.2'}
+            {edition.brand} &nbsp;·&nbsp; {window.desktop?.version || '2.3.0'}
           </span>
           <span>{edition.title}</span>
         </footer>

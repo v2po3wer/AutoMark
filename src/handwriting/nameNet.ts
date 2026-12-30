@@ -36,24 +36,29 @@ function frame(strip: Strip, inkWidth: number, width: number, offset: number) {
 }
 
 /** Use the same variable-width framing as the compact CTC recogniser. */
-export function specialistInput(strip: Strip, second: boolean) {
+export function specialistInput(strip: Strip, second: boolean, component = false, wider = false) {
   const widthAt = (scale: number) => Math.max(12, Math.min(484, Math.round((strip.w * 18 * scale) / strip.h)))
-  const inkWidth = widthAt(second ? 0.82 : 1.08)
+  // Printed block letters often have gaps inside a single word. Independent
+  // boxes use tighter views, while the full line keeps the original scales.
+  const primary = wider ? 0.93 : component ? 0.8 : 1.08
+  const inkWidth = widthAt(second ? (component ? 0.69 : 0.82) : primary)
   const width = Math.max(72, Math.ceil((inkWidth + 14) / 4) * 4)
   // When both views hit the width limit, shift by half a stride to avoid
   // treating an exact copy of the input as a second observation.
-  const offset = second && inkWidth === widthAt(1.08) ? 7 : 5
+  const offset = second && inkWidth === widthAt(primary) ? 7 : 5
   return { data: frame(strip, inkWidth, width, offset), width }
 }
 
 /** A 3 by 24 patch grid on the adapted TrOCR Base encoder keeps a wide
  * line of writing intact. Both the native and WebAssembly paths use RGB. */
-export function baseInput(strip: Strip, wide: boolean) {
-  const widthAt = (scale: number) => Math.min(180, Math.max(52, Math.round((strip.w * 18 * scale) / strip.h)))
-  const w = widthAt(wide ? 1.15 : 0.94)
+export function baseInput(strip: Strip, wide: boolean, component = false, wider = false) {
+  const widthAt = (scale: number) =>
+    Math.min(180, Math.max(component ? 26 : 52, Math.round((strip.w * 18 * scale) / strip.h)))
+  const primary = wider ? 0.93 : component ? 0.8 : 1.15
+  const w = widthAt(wide ? primary : component ? 0.69 : 0.94)
   // On longer lines both sizes can clamp to 180. Move the narrower pass
   // slightly within the range of offsets seen by the vision transformer.
-  const shift = !wide && w === widthAt(1.15) ? 3 : 0
+  const shift = !wide && w === widthAt(primary) ? 3 : 0
   const ink = frame(strip, w, 192, Math.floor((192 - w) / 2) + shift)
   const grey = scale(ink, 192, 24, 384, 48)
   const rgb = new Float32Array(grey.length * 3)

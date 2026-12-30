@@ -1,3 +1,4 @@
+import { projectReadings } from '../handwriting/saved'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownToLine,
@@ -63,7 +64,19 @@ export function ImportHost({ children }: { children: ReactNode }) {
   const [lowMemory, setLow] = useState(false)
   const [waiting, wait] = useState<'pause' | 'stop'>()
   const [preRead, toggleRead] = useState(true)
-  const [nameCache] = useState<ReadingCache>(() => new WeakMap())
+  const [nameCache] = useState<ReadingCache>(() =>
+    projectReadings(
+      () => {
+        try {
+          const p = latest.current.current()
+          return p.id === id ? p : undefined
+        } catch {
+          return
+        }
+      },
+      (nameReadings) => latest.current.update({ nameReadings }, undefined, false)
+    )
+  )
   const [names, reading] = useState<NameProgress>()
   const [marking, mark] = useState(false)
   const backgroundReader = useRef<ImportNames | null>(null)
@@ -203,6 +216,7 @@ export function ImportHost({ children }: { children: ReactNode }) {
               throw new Error('Check the latest scripts before applying the names.')
             await latest.current.flush()
           }
+          if (!batch.accepted) await latest.current.flush()
           const saved = current()
           const problem = confirmationProblem(saved)
           const count = saved.scripts.filter((s) => s.status === 'reviewed' || s.status === 'ready').length
@@ -569,9 +583,7 @@ export function BatchBar({
           <div className="split wrap gap12">
             <div className="stack tight">
               <h3>One-click batch</h3>
-              <small>
-                Select PDFs or images to mark and open draft results. Unresolved checks stay in the inbox.
-              </small>
+              <small>Read names offline and mark answers. Saved suggestions stay in this project.</small>
             </div>
             <div className="actions wrap">
               {handwriting && (
@@ -607,7 +619,7 @@ export function BatchBar({
           {handwriting && (
             <label className="check">
               <input type="checkbox" checked={preRead} onChange={(e) => toggle(e.target.checked)} />
-              Read names in the background on ordinary imports · Suggestions only
+              Read names on ordinary imports · Save suggestions in this project
             </label>
           )}
         </section>

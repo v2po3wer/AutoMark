@@ -1,4 +1,5 @@
-c48849624c0d70489c05863a75408086ff46efe10a06f747b3a58ac04848b893  AutoMark-2.2.2-Guide.pdf
-58d2d8fde008c6e1eaa2296c888438f10875cb6c124a7148feefa7fdc9175451  AutoMark-Community-2.2.2-Setup-x64.exe
-ac1d2ecf597fdb388ddb4d52dbd99e31f8fda95fcf11f1c1a85fcd96ba9677c5  AutoMark-Community-2.2.2-Source.zip
+ddaa283293a16a50997bca7c1e94edcf13b52fb8ce9aa7b77411bf4146daadc3  AutoMark-2.3-name-shortcuts.pdf
+4f7378128b347f8519b3b09b1023eb1be45276d9ab567704ed2a8bd95d75ad3e  AutoMark-2.3.0-Guide.pdf
+2d9e12b330d794718b47f6f8ed8f289ae1ab7369e59892bf17a2890f9dd66f26  AutoMark-Community-2.3.0-Setup-x64.exe
+bf4d58e000a3b1ab76bf4346f0797a1d5ce27fc03f244c8111b0a5cd977382c0  AutoMark-Community-2.3.0-Source.zip
 573788d03e9be54744b66a3bd5e3a48dad76fe740337e5a22a0e94032a64b385  Example-score-report.pdf
